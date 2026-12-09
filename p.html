@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio</title>
+<link rel="stylesheet" href="site.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<div id="backdrop"></div>
+<canvas id="scene"></canvas>
+<div id="app"></div>
+<script type="module">
+import { render } from "./site.js";
+import { decode } from "./codec.js";
+
+let stop = () => {};
+function show(data) {
+  stop();
+  const old = document.getElementById("scene");       // a fresh canvas each time: a WebGL context cannot be reused after dispose
+  const canvas = old.cloneNode();
+  old.replaceWith(canvas);
+  stop = render(data);
+}
+// The builder sends the data straight to its preview frame.
+let got = false;
+addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.portfolio) { got = true; show(e.data.portfolio); } });
+
+if (location.hash.length > 1) {
+  try { show(await decode(location.hash.slice(1))); }
+  catch { document.getElementById("app").innerHTML = '<p style="padding:3rem;font-family:system-ui">This link is broken or incomplete. <a href="./">Make your own portfolio</a>.</p>'; }
+} else if (parent !== window) {
+  // This frame can finish loading before the builder is listening, so keep saying "ready" until it answers.
+  const hello = () => { if (!got) { parent.postMessage({ ready: true }, location.origin); setTimeout(hello, 300); } };
+  hello();
+}
+else location.replace("./");
+</script>
+</body>
+</html>
