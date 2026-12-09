@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio3D: build a 3D portfolio your way</title>
+<meta name="description" content="Pick the colours, fonts, 3D scene, animations and cursor. Watch your portfolio change as you go, then share it as a link or download one HTML file. Free, no account.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="builder.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <div class="brand"><h1>Folio<span>3D</span></h1><button id="dice" title="Random look">🎲 Surprise me</button></div>
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-tab="content" aria-selected="true">Content</button>
+      <button role="tab" data-tab="style" aria-selected="false">Style</button>
+      <button role="tab" data-tab="three" aria-selected="false">3D</button>
+      <button role="tab" data-tab="motion" aria-selected="false">Motion</button>
+    </nav>
+  </header>
+
+  <div id="panels">
+    <form id="content" class="tab" autocomplete="off">
+      <fieldset><legend>You</legend>
+        <label>Name <input name="name" maxlength="60" placeholder="Your full name"></label>
+        <label>What you do <input name="role" maxlength="60" placeholder="Frontend developer"></label>
+        <label>Where <input name="location" maxlength="40" placeholder="City, country"></label>
+        <label>One line about you <input name="tagline" maxlength="140"></label>
+        <label>About <textarea name="about" rows="5" maxlength="900"></textarea></label>
+        <label>Skills <small>commas</small><input name="skills" maxlength="300"></label>
+        <label>Moving strip of words <small>commas</small><input name="marquee" maxlength="200" placeholder="Design, Code, Motion"></label>
+      </fieldset>
+      <fieldset><legend>Numbers</legend><div id="stats"></div><button type="button" class="add" data-add="stats">+ Add a number</button></fieldset>
+      <fieldset><legend>Projects</legend><div id="projects"></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
+      <fieldset><legend>Experience</legend><div id="experience"></div><button type="button" class="add" data-add="experience">+ Add a role</button></fieldset>
+      <fieldset><legend>Contact</legend>
+        <label>Email <input name="email" type="email" maxlength="80" placeholder="you@example.com"></label>
+        <div id="links"></div><button type="button" class="add" data-add="links">+ Add a link</button>
+      </fieldset>
+      <fieldset><legend>Sections</legend><p class="hint">Reorder or hide. Empty sections never show.</p><ul id="order"></ul></fieldset>
+    </form>
+    <div id="style" class="tab" hidden></div>
+    <div id="three" class="tab" hidden></div>
+    <div id="motion" class="tab" hidden></div>
+  </div>
+
+  <footer>
+    <button id="share" class="primary">Copy share link</button>
+    <button id="download">Download HTML</button>
+    <div class="minor"><button id="example" class="text">Load the example</button><button id="reset" class="text">Start over</button></div>
+    <p id="note" class="note"></p>
+    <p class="fine">Nothing is uploaded. The share link carries the whole portfolio inside it, so make a new link after changes. The downloaded file can be hosted anywhere.</p>
+  </footer>
+</aside>
+
+<main>
+  <iframe id="preview" src="p.html" title="Preview of your portfolio"></iframe>
+  <button id="toggle" class="primary">Preview</button>
+</main>
+
+<template id="t-projects"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
+  <label>Title <input data-k="title" maxlength="60"></label>
+  <label>What it is <textarea data-k="desc" rows="2" maxlength="220"></textarea></label>
+  <label>Link <input data-k="url" maxlength="200" placeholder="https://"></label>
+  <label>Picture link <small>optional</small><input data-k="image" maxlength="300" placeholder="https://…/screenshot.png"></label>
+  <label>Tags <small>commas</small><input data-k="tags" maxlength="80"></label></div></template>
+<template id="t-experience"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
+  <div class="two"><label>Role <input data-k="title" maxlength="60"></label><label>Where <input data-k="place" maxlength="60"></label></div>
+  <label>When <input data-k="when" maxlength="40" placeholder="2023 to now"></label>
+  <label>What you did <textarea data-k="desc" rows="2" maxlength="260"></textarea></label></div></template>
+<template id="t-stats"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
+  <label>Number <input data-k="value" maxlength="10" placeholder="40+"></label><label>Label <input data-k="label" maxlength="40" placeholder="projects shipped"></label></div></template>
+<template id="t-links"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
+  <label>Label <input data-k="label" maxlength="24" placeholder="GitHub"></label><label>Link <input data-k="url" maxlength="200" placeholder="https://github.com/you"></label></div></template>
+<script type="module" src="builder.js"></script>
+</body>
+</html>

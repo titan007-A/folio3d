@@ -1,0 +1,245 @@
+import { encode } from "./codec.js";
+import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, cleanTheme } from "./site.js";
+
+const $ = (id) => document.getElementById(id);
+const form = $("content"), frame = $("preview");
+const KEY = "folio3d-v2", LISTS = ["stats", "projects", "experience", "links"], TEXT = ["name", "role", "location", "tagline", "about", "skills", "marquee", "email"];
+
+// Colour sets: background, text, accent, second accent.
+const PALETTES = {
+  "Sunset": ["#fff4e0", "#1b1035", "#ff4d2e", "#7b2ff7"], "Mango": ["#ffd23f", "#17130a", "#ee4266", "#3a0ca3"],
+  "Bubblegum": ["#ffe3f1", "#2b0a3d", "#ff2e93", "#4d5bff"], "Sky": ["#dff1ff", "#0b1f3a", "#ff5c39", "#0057ff"],
+  "Lagoon": ["#063c3a", "#f2fff5", "#ffb703", "#fb5607"], "Plum": ["#1a0b2e", "#fdf0ff", "#ff6ad5", "#ffd166"],
+  "Forest": ["#0f2a1d", "#f3f0e0", "#c6f432", "#ff8552"], "Ink": ["#f7f3ea", "#161616", "#0a5cff", "#ff5a1f"],
+  "Tomato": ["#e63b2e", "#fff6e9", "#ffd23f", "#1b1035"], "Mint": ["#d8f8e4", "#0e2b25", "#ff5d73", "#1f7a8c"],
+  "Royal": ["#2b1fd1", "#fffbe8", "#ffdd00", "#ff7ac6"], "Clay": ["#f1dfd0", "#3a1f14", "#d1462f", "#2f6f6a"],
+};
+// Whole looks: a palette plus type, shapes, 3D and motion that go together.
+const VIBES = {
+  "Pop": { pal: "Sunset", display: "Syne", body: "DM Sans", cards: "glass", btnStyle: "plain", buttons: "pill", radius: 22, backdrop: "mesh", scene: "shapes", material: "flat", shape: "mix", headfx: "rise", entrance: "fade-up", hover: "lift", cursor: "ring", click: "confetti", hero: "left", nav: "glass", upper: false, work: "grid" },
+  "Brutal": { pal: "Mango", display: "Archivo Black", body: "Space Grotesk", cards: "brutal", btnStyle: "brutal", buttons: "square", radius: 0, backdrop: "grid", scene: "object", material: "toon", shape: "box", scenePos: "right", headfx: "drop", entrance: "bounce", hover: "pop", cursor: "dot", click: "sparks", hero: "split", nav: "plain", upper: true, work: "rows" },
+  "Dreamy": { pal: "Bubblegum", display: "Fraunces", body: "Manrope", cards: "glass", btnStyle: "gradient", buttons: "pill", radius: 30, backdrop: "mesh", scene: "blob", material: "shiny", scenePos: "right", headfx: "flow", entrance: "blur", hover: "shine", cursor: "blob", click: "ripple", hero: "split", nav: "float", upper: false, work: "scroller" },
+  "Arcade": { pal: "Plum", display: "Press Start 2P", body: "Space Mono", cards: "outline", btnStyle: "glow", buttons: "square", radius: 4, backdrop: "dots", scene: "stars", headfx: "type", entrance: "clip", hover: "glow", cursor: "emoji", emoji: "👾", click: "emoji", hero: "center", nav: "plain", upper: true, tracking: 0, scale: 80, work: "grid" },
+  "Editorial": { pal: "Ink", display: "Instrument Serif", body: "Inter", cards: "outline", btnStyle: "underline", buttons: "square", radius: 2, backdrop: "none", scene: "rings", material: "flat", scenePos: "right", headfx: "outline", entrance: "fade-left", hover: "lift", cursor: "default", click: "none", hero: "giant", nav: "plain", upper: false, work: "rows" },
+  "Jungle": { pal: "Forest", display: "Unbounded", body: "Outfit", cards: "color", btnStyle: "glow", buttons: "pill", radius: 26, backdrop: "gradient", scene: "particles", scenePos: "right", headfx: "rise", entrance: "flip", hover: "wobble", cursor: "ring", click: "confetti", hero: "split", nav: "float", upper: true, scale: 90, work: "grid" },
+};
+// What each tab shows. t: chips | select | range | switch | text | colors | palettes | vibes
+const CONTROLS = {
+  style: [
+    { g: "Ready-made looks" }, { t: "vibes" },
+    { g: "Colours" }, { t: "palettes" }, { t: "colors" },
+    { g: "Type" }, { k: "display", t: "select", l: "Heading font", o: Object.keys(DISPLAY_FONTS) }, { k: "customDisplay", t: "text", l: "…or type any Google Font name", ph: "e.g. Lobster" },
+    { k: "body", t: "select", l: "Text font", o: BODY_FONTS }, { k: "heavy", t: "switch", l: "Heavy headings" }, { k: "upper", t: "switch", l: "ALL CAPS headings" },
+    { k: "tracking", t: "range", l: "Letter spacing", min: -8, max: 20 }, { k: "scale", t: "range", l: "Text size", min: 75, max: 135, unit: "%" },
+    { g: "Layout" }, { k: "hero", t: "chips", l: "Top of page" }, { k: "nav", t: "chips", l: "Menu bar" }, { k: "work", t: "chips", l: "Projects shown as" }, { k: "backdrop", t: "chips", l: "Background pattern" },
+    { g: "Shapes" }, { k: "cards", t: "chips", l: "Cards" }, { k: "btnStyle", t: "chips", l: "Button style" }, { k: "buttons", t: "chips", l: "Button corners" }, { k: "radius", t: "range", l: "Corner roundness", min: 0, max: 44, unit: "px" },
+    { k: "marqueeTilt", t: "range", l: "Word strip tilt", min: -6, max: 6, unit: "°" },
+  ],
+  three: [
+    { g: "Scene" }, { k: "scene", t: "chips", l: "What floats behind the page" }, { k: "shape", t: "chips", l: "Shape (shapes and object)" }, { k: "material", t: "chips", l: "Surface" },
+    { k: "scenePos", t: "chips", l: "Position" }, { k: "density", t: "range", l: "How many", min: 5, max: 100 }, { k: "sceneSpeed", t: "range", l: "Speed", min: 0, max: 300, unit: "%" },
+    { k: "sceneMouse", t: "switch", l: "Follows the mouse" }, { hint: "Click anywhere on the preview: the scene reacts." },
+  ],
+  motion: [
+    { g: "Heading" }, { k: "headfx", t: "chips", l: "Name animation" },
+    { g: "On scroll" }, { k: "entrance", t: "chips", l: "How sections arrive" }, { k: "speed", t: "range", l: "Animation speed", min: 0, max: 100 }, { k: "progress", t: "switch", l: "Scroll progress bar" },
+    { g: "Hover" }, { k: "hover", t: "chips", l: "Cards on hover" }, { k: "tilt", t: "switch", l: "Cards tilt in 3D" }, { k: "magnetic", t: "switch", l: "Buttons pull towards the mouse" },
+    { g: "Cursor and clicks" }, { k: "cursor", t: "chips", l: "Cursor" }, { k: "click", t: "chips", l: "On click" }, { k: "emoji", t: "text", l: "Emoji for cursor and clicks", ph: "✨" },
+  ],
+};
+
+const EXAMPLE = {
+  name: "Maya Fernandes", role: "Creative developer", location: "Goa, India",
+  tagline: "I make websites that move: playful interfaces, 3D on the web and brand sites people remember.",
+  about: "Five years of building for studios and small brands. I sit between design and code, which mostly means I get to make the fun parts work.\n\nRecently: product launches, interactive stories and a lot of WebGL.",
+  skills: "Three.js, React, GSAP, TypeScript, Figma, Blender, WebGL", marquee: "Websites, 3D, Motion, Brand, Play", email: "maya@example.com",
+  stats: [{ value: "48", label: "projects shipped" }, { value: "5", label: "years building" }, { value: "12", label: "happy clients" }],
+  projects: [
+    { title: "Tidewater", desc: "Booking site for a surf school, with a wave you can drag around.", url: "https://example.com", image: "", tags: "Three.js, Next.js" },
+    { title: "Loud Coffee", desc: "A brand site that plays like a toy. Every bag of beans spins.", url: "https://example.com", image: "", tags: "WebGL, Shopify" },
+    { title: "Night Market", desc: "An interactive map of street food stalls, drawn by hand.", url: "https://example.com", image: "", tags: "React, SVG" },
+  ],
+  experience: [
+    { title: "Creative developer", place: "Studio Kite", when: "2023 to now", desc: "Lead the build on launch sites for consumer brands." },
+    { title: "Frontend developer", place: "Paperboat", when: "2020 to 2023", desc: "Built the design system and the marketing site." },
+  ],
+  links: [{ label: "GitHub", url: "https://github.com" }, { label: "Instagram", url: "https://instagram.com" }],
+  theme: { ...DEFAULT_THEME },
+};
+const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ""])), ...Object.fromEntries(LISTS.map((k) => [k, []])), theme: { ...DEFAULT_THEME } };
+
+let theme = { ...DEFAULT_THEME };
+const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const pretty = (s) => String(s).replace(/-/g, " ");
+
+// ---------- content tab ----------
+function addItem(kind, values = {}) {
+  const node = $(`t-${kind}`).content.firstElementChild.cloneNode(true);
+  for (const input of node.querySelectorAll("[data-k]")) input.value = values[input.dataset.k] || "";
+  node.querySelector(".x").onclick = () => { node.remove(); changed(); };
+  $(kind).append(node);
+}
+function drawOrder() {
+  $("order").replaceChildren(...theme.order.map((s, i) => {
+    const hidden = theme.hide.includes(s);
+    const move = (by) => () => { const o = [...theme.order]; [o[i], o[i + by]] = [o[i + by], o[i]]; set({ order: o }); };
+    return h("li", { className: hidden ? "off" : "" }, h("span", { textContent: s === "marquee" ? "word strip" : s === "stats" ? "numbers" : s }),
+      h("button", { type: "button", textContent: "↑", disabled: i === 0, onclick: move(-1), ariaLabel: `Move ${s} up` }),
+      h("button", { type: "button", textContent: "↓", disabled: i === theme.order.length - 1, onclick: move(1), ariaLabel: `Move ${s} down` }),
+      h("button", { type: "button", textContent: hidden ? "Show" : "Hide", onclick: () => set({ hide: hidden ? theme.hide.filter((x) => x !== s) : [...theme.hide, s] }) }));
+  }));
+}
+
+// ---------- style, 3D and motion tabs ----------
+const sync = [];           // functions that copy the theme into the controls
+function control(c) {
+  if (c.g) return h("div", { className: "group", textContent: c.g });
+  if (c.hint) return h("p", { className: "hint", textContent: c.hint });
+  if (c.t === "vibes") return h("div", { className: "vibes" }, ...Object.entries(VIBES).map(([name, v]) => h("button", { type: "button", textContent: name, onclick: () => applyVibe(v) })));
+  if (c.t === "palettes") return h("div", { className: "swatches" }, ...Object.entries(PALETTES).map(([name, p]) => {
+    const b = h("button", { type: "button", title: name, ariaLabel: `${name} colours`, onclick: () => set(palette(p)) }, ...[p[0], p[2], p[3]].map((col) => { const i = h("i"); i.style.background = col; return i; }));
+    b.style.borderColor = p[1];
+    return b;
+  }));
+  if (c.t === "colors") return h("div", { className: "colors" }, ...[["bg", "Background"], ["ink", "Text"], ["accent", "Accent"], ["accent2", "Accent 2"]].map(([k, l]) => {
+    const input = h("input", { type: "color", oninput: () => set({ [k]: input.value }, false) });
+    sync.push(() => (input.value = theme[k]));
+    return h("label", {}, l, input);
+  }));
+  if (c.t === "chips") {
+    const buttons = OPTIONS[c.k].map((o) => h("button", { type: "button", textContent: pretty(o), onclick: () => set({ [c.k]: o }) }));
+    sync.push(() => buttons.forEach((b, i) => b.setAttribute("aria-pressed", OPTIONS[c.k][i] === theme[c.k])));
+    return h("div", {}, h("span", { className: "lab", textContent: c.l }), h("div", { className: "chips" }, ...buttons));
+  }
+  if (c.t === "select") {
+    const sel = h("select", { onchange: () => set(c.k === "display" ? { display: sel.value, customDisplay: "" } : { [c.k]: sel.value }) }, ...c.o.map((o) => h("option", { textContent: o })));
+    sync.push(() => (sel.value = theme[c.k]));
+    return h("label", {}, c.l, sel);
+  }
+  if (c.t === "text") {
+    const input = h("input", { type: "text", placeholder: c.ph || "", maxLength: 40, oninput: () => set({ [c.k]: input.value }, false) });
+    sync.push(() => { if (document.activeElement !== input) input.value = theme[c.k]; });
+    return h("label", {}, c.l, input);
+  }
+  if (c.t === "range") {
+    const out = h("output"), input = h("input", { type: "range", min: c.min, max: c.max, oninput: () => set({ [c.k]: +input.value }, false) });
+    sync.push(() => { input.value = theme[c.k]; out.textContent = `${theme[c.k]}${c.unit || ""}`; });
+    return h("label", { className: "range" }, c.l, out, input);
+  }
+  const box = h("input", { type: "checkbox", onchange: () => set({ [c.k]: box.checked }) });
+  sync.push(() => (box.checked = theme[c.k]));
+  return h("label", { className: "switch" }, c.l, box);
+}
+for (const [tab, items] of Object.entries(CONTROLS)) $(tab).append(...items.map(control));
+
+const palette = (p) => ({ bg: p[0], ink: p[1], accent: p[2], accent2: p[3] });
+function applyVibe(v) {
+  const { pal, ...rest } = v;
+  set({ tracking: DEFAULT_THEME.tracking, scale: 100, customDisplay: "", scenePos: "center", ...rest, ...palette(PALETTES[pal]) });
+}
+function set(patch, redraw = true) {
+  theme = cleanTheme({ ...theme, ...patch });
+  if (redraw || "order" in patch || "hide" in patch) { sync.forEach((fn) => fn()); drawOrder(); }
+  else sync.forEach((fn) => fn());
+  changed();
+}
+const any = (a) => a[Math.floor(Math.random() * a.length)];
+$("dice").onclick = () => {
+  const patch = palette(any(Object.values(PALETTES)));
+  for (const k of Object.keys(OPTIONS)) patch[k] = any(OPTIONS[k].filter((o) => !(k === "scene" && o === "none") && !(k === "entrance" && o === "none")));
+  set({ ...patch, display: any(Object.keys(DISPLAY_FONTS)), customDisplay: "", body: any(BODY_FONTS), upper: Math.random() < 0.4, heavy: Math.random() < 0.8,
+    radius: any([0, 6, 16, 24, 36]), density: any([20, 40, 60, 80]), tilt: Math.random() < 0.7, tracking: any([-4, -2, 0, 2]), scale: any([85, 95, 100]) });
+  note("New look. Keep rolling, or fine-tune it in the tabs.");
+};
+
+// ---------- data in and out ----------
+function fill(data) {
+  for (const k of TEXT) form.elements[k].value = data[k] || "";
+  for (const kind of LISTS) { $(kind).textContent = ""; (data[kind] || []).forEach((v) => addItem(kind, v)); }
+  theme = cleanTheme(data.theme);
+  sync.forEach((fn) => fn()); drawOrder();
+}
+function read() {
+  const items = (kind) => [...$(kind).children].map((n) => Object.fromEntries([...n.querySelectorAll("[data-k]")].map((i) => [i.dataset.k, i.value.trim()])));
+  const out = Object.fromEntries(TEXT.map((k) => [k, form.elements[k].value.trim()]));
+  out.stats = items("stats").filter((s) => s.value); out.projects = items("projects").filter((p) => p.title);
+  out.experience = items("experience").filter((j) => j.title); out.links = items("links").filter((l) => l.label && l.url);
+  out.theme = theme;
+  return out;
+}
+
+// ---------- preview ----------
+let ready = false, timer;
+const send = () => ready && frame.contentWindow.postMessage({ portfolio: read() }, location.origin);
+function changed() {
+  clearTimeout(timer);
+  timer = setTimeout(() => { localStorage.setItem(KEY, JSON.stringify(read())); send(); }, 220);
+}
+addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.ready) { ready = true; send(); } });
+
+// ---------- share and download ----------
+function note(text, bad = false) { $("note").textContent = text; $("note").classList.toggle("bad", bad); }
+function check(data) {
+  if (data.name) return true;
+  note("Add your name first.", true); tab("content"); form.elements.name.focus();
+  return false;
+}
+$("share").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  const url = `${new URL("p.html", location.href).href}#${await encode(data)}`;
+  try { await navigator.clipboard.writeText(url); note(`Link copied (${url.length.toLocaleString()} characters).`); } catch { prompt("Copy this link:", url); }
+  if (url.length > 6000) note("Link copied, but it is very long. Some chat apps cut long links; the HTML download is safer.", true);
+};
+// One self-contained file: styles and runtime are pasted in, only three.js and the fonts come from a CDN.
+$("download").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  const [css, js] = await Promise.all([fetch("site.css").then((r) => r.text()), fetch("site.js").then((r) => r.text())]);
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");   // so text like </script> cannot close the tag early
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc([data.name, data.role].filter(Boolean).join(" · "))}</title>
+<meta name="description" content="${esc(data.tagline)}">
+<style>
+${css}
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }<\/script>
+</head>
+<body>
+<div id="backdrop"></div>
+<canvas id="scene"></canvas>
+<div id="app"></div>
+<script type="module">
+${js.replace(/^export /gm, "")}
+render(${json});
+<\/script>
+</body>
+</html>
+`;
+  const a = h("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "portfolio"}.html` });
+  a.click(); URL.revokeObjectURL(a.href);
+  note("Downloaded. Rename it to index.html to host it.");
+};
+
+// ---------- wiring ----------
+function tab(name) {
+  for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === name);
+  for (const p of $("panels").children) p.hidden = p.id !== name;
+  $("panels").scrollTop = 0;
+}
+for (const b of $("tabs").children) b.onclick = () => tab(b.dataset.tab);
+form.addEventListener("input", changed);
+form.addEventListener("submit", (e) => e.preventDefault());
+for (const b of document.querySelectorAll("[data-add]")) b.onclick = () => { addItem(b.dataset.add); changed(); };
+$("example").onclick = () => { fill(EXAMPLE); changed(); note("Example loaded. Replace it with your own details."); };
+$("reset").onclick = () => { if (confirm("Clear everything?")) { fill(EMPTY); changed(); note(""); } };
+$("toggle").onclick = () => { $("toggle").textContent = document.body.classList.toggle("viewing") ? "Edit" : "Preview"; };
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
+fill(saved?.name ? saved : EXAMPLE);
