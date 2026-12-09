@@ -15,6 +15,7 @@
   <header>
     <div class="brand"><h1>Folio<span>3D</span></h1><button id="dice" title="Random look">🎲 Surprise me</button></div>
     <nav id="tabs" role="tablist">
+      <button role="tab" data-tab="ai" aria-selected="false">✨ AI</button>
       <button role="tab" data-tab="content" aria-selected="true">Content</button>
       <button role="tab" data-tab="style" aria-selected="false">Style</button>
       <button role="tab" data-tab="three" aria-selected="false">3D</button>
@@ -41,6 +42,18 @@
         <div id="links"></div><button type="button" class="add" data-add="links">+ Add a link</button>
       </fieldset>
       <fieldset><legend>Sections</legend><p class="hint">Reorder or hide. Empty sections never show.</p><ul id="order"></ul></fieldset>
+    </form>
+    <form id="ai" class="tab" hidden autocomplete="off">
+      <div class="group">Let AI build it</div>
+      <p class="hint">Paste your resume or write a few lines about yourself, and it fills in the whole portfolio. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p>
+      <label>What should it do? <textarea id="ai-text" rows="7" maxlength="6000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
+      <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
+      <p id="ai-note" class="note"></p>
+      <ul id="ai-log"></ul>
+      <div class="group">Your key</div>
+      <label>Groq API key <input id="ai-key" type="password" placeholder="gsk_…" autocomplete="off"></label>
+      <p class="hint">The AI runs on your own free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is saved only in this browser and sent only to Groq. What you type above goes to Groq to be read by the model; leave out anything private. It only uses facts you give it, but read what it writes before you share it.</p>
+      <button type="button" id="ai-undo" class="text" hidden>Undo the last AI change</button>
     </form>
     <div id="style" class="tab" hidden></div>
     <div id="three" class="tab" hidden></div>

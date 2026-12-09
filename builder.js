@@ -1,4 +1,5 @@
 import { encode } from "./codec.js";
+import { edit } from "./ai.js";
 import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, cleanTheme } from "./site.js";
 
 const $ = (id) => document.getElementById(id);
@@ -226,6 +227,33 @@ render(${json});
   note("Downloaded. Rename it to index.html to host it.");
 };
 
+// ---------- AI ----------
+const KEY_AI = "folio3d-groq";
+let before = null;
+$("ai-key").value = localStorage.getItem(KEY_AI) || "";
+$("ai-key").oninput = () => localStorage.setItem(KEY_AI, $("ai-key").value.trim());
+const aiNote = (text, bad = false) => { $("ai-note").textContent = text; $("ai-note").classList.toggle("bad", bad); };
+$("ai").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const key = $("ai-key").value.trim(), request = $("ai-text").value.trim();
+  if (!request) return aiNote("Write what you want first.", true);
+  if (!key) { aiNote("Add your Groq key below first. It is free.", true); $("ai-key").focus(); return; }
+  $("ai-go").disabled = true;
+  try {
+    const now = read(), result = await edit(key, now, request, (step) => aiNote(step));
+    before = now;
+    fill({ ...now, ...result.content, theme: result.theme });
+    changed();
+    aiNote(result.note);
+    $("ai-log").prepend(h("li", {}, h("b", { textContent: request }), result.note));
+    $("ai-undo").hidden = false; $("ai-text").value = "";
+  } catch (err) {
+    aiNote(err.message || "Something went wrong.", true);
+  }
+  $("ai-go").disabled = false;
+});
+$("ai-undo").onclick = () => { if (before) { fill(before); changed(); before = null; $("ai-undo").hidden = true; aiNote("Put back."); } };
+
 // ---------- wiring ----------
 function tab(name) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === name);
@@ -234,6 +262,7 @@ function tab(name) {
 }
 for (const b of $("tabs").children) b.onclick = () => tab(b.dataset.tab);
 form.addEventListener("input", changed);
+$("ai").addEventListener("input", (e) => e.stopPropagation());
 form.addEventListener("submit", (e) => e.preventDefault());
 for (const b of document.querySelectorAll("[data-add]")) b.onclick = () => { addItem(b.dataset.add); changed(); };
 $("example").onclick = () => { fill(EXAMPLE); changed(); note("Example loaded. Replace it with your own details."); };

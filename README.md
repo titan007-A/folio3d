@@ -15,6 +15,8 @@ There is no account and no server. The portfolio is a small JSON object; the sha
 | 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars), shape, surface, amount, speed, position |
 | Motion | how the name animates, how sections arrive, card hover, 3D tilt, magnetic buttons, custom cursor, click effects |
 
+**AI tab.** Paste a resume or describe yourself and it fills in the portfolio; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
+
 "Surprise me" rolls a random combination. The six ready-made looks are a quicker starting point.
 
 ## How it is put together
@@ -24,6 +26,7 @@ index.html, builder.js, builder.css   the editor
 p.html                                the page a share link opens, also used as the live preview
 site.js, site.css                     the runtime: data in, page and three.js scene out
 codec.js                              JSON -> deflate -> base64url, for the link
+ai.js                                 the AI helper (Groq, contrast check, cleaning the answer)
 ```
 
 `site.js` is the only part a finished portfolio needs. The download pastes it and the CSS into one file; three.js and the fonts load from a CDN.

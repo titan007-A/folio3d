@@ -1,0 +1,82 @@
+// The AI helper. It runs on the visitor's own free Groq key, which stays in this browser
+// and is sent only to api.groq.com. There is no server of ours in between.
+import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, cleanTheme } from "./site.js";
+
+const MODEL = "llama-3.3-70b-versatile";
+const LIMITS = { name: 60, role: 60, location: 40, tagline: 140, about: 900, skills: 300, marquee: 200, email: 80 };
+const ITEMS = { stats: { value: 10, label: 40 }, projects: { title: 60, desc: 220, url: 200, image: 300, tags: 80 }, experience: { title: 60, place: 60, when: 40, desc: 260 }, links: { label: 24, url: 200 } };
+
+const SYSTEM = `You edit the data of a personal portfolio website. You get the current data as JSON and a request. Reply with ONE JSON object:
+{"content": {...only the content fields you change...}, "theme": {...only the theme fields you change...}, "note": "one short sentence saying what you did"}
+
+Content fields: name, role, location, tagline (one line, under 140 characters), about (1-2 short paragraphs), skills (comma separated), marquee (3-6 short words, comma separated), email,
+stats [{value,label}], projects [{title,desc,url,tags}], experience [{title,place,when,desc}], links [{label,url}]. When you change a list, send the whole list.
+
+Theme fields and the only values allowed:
+bg, ink, accent, accent2: hex colours like "#1b1035". ink must read clearly on bg. accent and accent2 must stand out from bg and differ from each other.
+display (heading font): ${Object.keys(DISPLAY_FONTS).join(", ")}
+body (text font): ${BODY_FONTS.join(", ")}
+${Object.entries(OPTIONS).map(([k, v]) => `${k}: ${v.join(", ")}`).join("\n")}
+heavy, upper, tilt, magnetic, progress, sceneMouse: true or false
+tracking -8..20, scale 75..135, radius 0..44, speed 0..100, density 5..100, sceneSpeed 0..300, marqueeTilt -6..6, emoji: one emoji
+
+Rules:
+- Use ONLY facts found in the request or the current data. Never invent employers, numbers, projects, links, dates or an email. If something is not given, leave that field out.
+- Write like the person would: plain, specific, no buzzwords, no exclamation marks.
+- If the request is about the look, change the theme and leave the content alone. If it is a resume or a description of the person, fill the content, and pick a theme only if the current one is the default.
+- Be bold with the theme: choose colours with character and options that fit the person's field.`;
+
+async function ask(key, messages) {
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: MODEL, messages, temperature: 0.7, response_format: { type: "json_object" } }),
+  });
+  if (res.status === 401) throw new Error("Groq did not accept that key.");
+  if (res.status === 429) throw new Error("Groq's free limit was reached. Wait a minute and try again.");
+  if (!res.ok) throw new Error(`Groq answered with an error (${res.status}).`);
+  return JSON.parse((await res.json()).choices[0].message.content);
+}
+
+// Contrast ratio between two hex colours, as WCAG defines it.
+export function contrast(a, b) {
+  const lum = (c) => { const [r, g, bl] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+// What is wrong with a theme, in words the model can act on. Empty when it is fine.
+export function problems(t) {
+  const out = [];
+  if (contrast(t.bg, t.ink) < 4.5) out.push(`ink ${t.ink} is hard to read on bg ${t.bg} (contrast ${contrast(t.bg, t.ink).toFixed(1)}, needs 4.5 or more)`);
+  if (contrast(t.bg, t.accent) < 2) out.push(`accent ${t.accent} disappears into bg ${t.bg}`);
+  if (contrast(t.bg, t.accent2) < 1.6) out.push(`accent2 ${t.accent2} disappears into bg ${t.bg}`);
+  return out;
+}
+
+// Keep only fields we know, as trimmed text of a sensible length. The model's answer is data, not trusted input.
+export function cleanContent(c = {}) {
+  const out = {}, text = (v, max) => String(v ?? "").trim().slice(0, max);
+  for (const [k, max] of Object.entries(LIMITS)) if (typeof c[k] === "string" || Array.isArray(c[k])) out[k] = text(Array.isArray(c[k]) ? c[k].join(", ") : c[k], max);
+  for (const [k, fields] of Object.entries(ITEMS)) {
+    if (!Array.isArray(c[k])) continue;
+    out[k] = c[k].slice(0, 12).filter((x) => x && typeof x === "object").map((x) => Object.fromEntries(Object.entries(fields).map(([f, max]) => [f, text(Array.isArray(x[f]) ? x[f].join(", ") : x[f], max)])));
+  }
+  return out;
+}
+
+// One request = up to three model calls: the edit, then a second look if the colours fail the
+// contrast check, then (if they still fail) the text colour is fixed by hand.
+export async function edit(key, data, request, onStep = () => {}) {
+  const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: `Current data:\n${JSON.stringify(data)}\n\nRequest:\n${request}` }];
+  onStep("Thinking…");
+  let answer = await ask(key, messages);
+  let theme = cleanTheme({ ...data.theme, ...(answer.theme || {}) }), bad = answer.theme ? problems(theme) : [];
+  if (bad.length) {
+    onStep("Checking the colours…");
+    messages.push({ role: "assistant", content: JSON.stringify(answer) }, { role: "user", content: `The colours have problems: ${bad.join("; ")}. Send the same JSON again with the colours fixed and nothing else changed.` });
+    const again = await ask(key, messages);
+    const fixed = cleanTheme({ ...theme, ...(again.theme || {}) });
+    if (problems(fixed).length < bad.length) { theme = fixed; answer = { ...answer, note: again.note || answer.note }; }
+    if (contrast(theme.bg, theme.ink) < 4.5) theme.ink = contrast(theme.bg, "#14110f") > contrast(theme.bg, "#ffffff") ? "#14110f" : "#ffffff";
+  }
+  return { content: cleanContent(answer.content), theme, note: String(answer.note || "Done.").slice(0, 200) };
+}
