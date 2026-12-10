@@ -377,6 +377,12 @@ function interactions(root, t, off) {
   root.querySelectorAll("[data-a], [data-count]").forEach((node) => seen.observe(node));
   off(() => seen.disconnect());
 
+  // A plain menu stays see-through over the hero and gets a solid backing once content scrolls under it.
+  const plainNav = root.querySelector("nav.top.plain");
+  if (plainNav) {
+    const stick = () => plainNav.classList.toggle("stuck", scrollY > 40);
+    off(on(window, "scroll", stick)); stick();
+  }
   if (t.progress) {
     const bar = el("div", { id: "progress" }); root.append(bar);
     const move = () => (bar.style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`);
