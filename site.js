@@ -21,9 +21,9 @@ export const OPTIONS = {
   scene: ["shapes", "object", "blob", "rings", "particles", "waves", "stars", "none"],
   shape: ["mix", "ico", "box", "torus", "knot", "sphere", "cone", "capsule", "octa"], material: ["flat", "shiny", "toon", "glass", "wire"],
   scenePos: ["center", "right", "left"], cursor: ["default", "ring", "dot", "blob", "emoji"], click: ["confetti", "ripple", "emoji", "sparks", "none"],
-  work: ["grid", "scroller", "rows"],
+  work: ["grid", "scroller", "rows"], layout: ["portfolio", "link-in-bio"],
 };
-export const SECTIONS = ["marquee", "about", "stats", "work", "experience", "contact"];
+export const SECTIONS = ["marquee", "about", "stats", "work", "experience", "education", "achievements", "contact"];
 // Where the "Made with Folio3D" link points. Absolute, because a downloaded portfolio is hosted elsewhere.
 export const HOME = "https://folio3d-three.vercel.app/";
 export const DEFAULT_THEME = {
@@ -54,8 +54,14 @@ export function cleanTheme(t = {}) {
   out.speed = num(t.speed, 0, 100, d.speed); out.density = num(t.density, 5, 100, d.density); out.sceneSpeed = num(t.sceneSpeed, 0, 300, d.sceneSpeed);
   out.marqueeTilt = num(t.marqueeTilt, -6, 6, d.marqueeTilt);
   out.emoji = Array.from(String(t.emoji || d.emoji)).slice(0, 4).join("");
-  const order = Array.isArray(t.order) ? t.order.filter((s) => SECTIONS.includes(s)) : [];
-  out.order = [...new Set([...order, ...SECTIONS])];
+  const order = Array.isArray(t.order) ? [...new Set(t.order.filter((s) => SECTIONS.includes(s)))] : [];
+  // A section added in a later version goes to its usual place (after the one before it), not after Contact.
+  SECTIONS.forEach((s, i) => {
+    if (order.includes(s)) return;
+    const prev = SECTIONS.slice(0, i).reverse().find((p) => order.includes(p));
+    order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, s);
+  });
+  out.order = order;
   out.hide = Array.isArray(t.hide) ? t.hide.filter((s) => SECTIONS.includes(s)) : [];
   return out;
 }
@@ -103,6 +109,8 @@ function buildPage(d, t, root) {
   const projects = (d.projects || []).filter((p) => p.title);
   const jobs = (d.experience || []).filter((j) => j.title);
   const stats = (d.stats || []).filter((s) => s.value);
+  const schools = (d.education || []).filter((e) => e.degree || e.school);
+  const wins = (d.achievements || []).filter((a) => a.title);
   const skills = list(d.skills), words = list(d.marquee);
   const first = (d.name || "").trim().split(/\s+/)[0] || "me";
   let n = 0;
@@ -114,9 +122,12 @@ function buildPage(d, t, root) {
     return node;
   };
 
-  const has = { marquee: words.length, about: d.about || skills.length, stats: stats.length, work: projects.length, experience: jobs.length, contact: true };
+  if (t.layout === "link-in-bio") return buildBio(d, t, root, { mail, links, projects, anim });
+
+  const has = { marquee: words.length, about: d.about || skills.length, stats: stats.length, work: projects.length, experience: jobs.length,
+    education: schools.length, achievements: wins.length, contact: true };
   const shown = t.order.filter((s) => has[s] && !t.hide.includes(s));
-  const labels = { about: "About", work: "Work", experience: "Experience" };
+  const labels = { about: "About", work: "Work", experience: "Experience", education: "Education" };
 
   if (t.nav !== "none") {
     root.append(el("nav", { class: `top ${t.nav}` }, el("b", { text: d.name || "Your name" }),
@@ -158,6 +169,10 @@ function buildPage(d, t, root) {
     },
     experience: () => el("section", { id: "experience" }, el("div", { class: "wrap" }, anim(el("h2", {}, "Where I've ", el("span", { text: "been" }))),
       el("ul", { class: "tl" }, jobs.map((j, i) => anim(el("li", {}, el("small", { text: j.when }), el("h3", { text: [j.title, j.place].filter(Boolean).join(" · ") }), el("p", { text: j.desc })), i % 4))))),
+    education: () => el("section", { id: "education" }, el("div", { class: "wrap" }, anim(el("h2", {}, "Where I ", el("span", { text: "studied" }))),
+      el("ul", { class: "tl" }, schools.map((e, i) => anim(el("li", {}, el("small", { text: e.when }), el("h3", { text: [e.degree, e.school].filter(Boolean).join(" · ") }), el("p", { text: e.desc })), i % 4))))),
+    achievements: () => el("section", { id: "achievements" }, el("div", { class: "wrap" }, anim(el("h2", {}, "Things I'm ", el("span", { text: "proud of" }))),
+      el("div", { class: "wins" }, wins.map((a, i) => anim(el("div", { class: "panel win" }, el("small", { text: a.when }), el("h3", { text: a.title }), el("p", { text: a.desc })), i % 3))))),
     contact: () => el("section", { id: "contact", class: "contact" }, el("div", { class: "wrap" },
       anim(el("p", { class: "kicker", text: "Contact" })), anim(el("h2", {}, "Let's ", el("span", { text: "talk." }))),
       anim(el("div", { class: "btns" }, mail && el("a", { class: "btn solid", href: mail, text: mail.replace(/^mailto:/i, "") }),
@@ -168,6 +183,26 @@ function buildPage(d, t, root) {
     if (s === "marquee") node.style.setProperty("--tilt", `${t.marqueeTilt}deg`);
     root.append(node);
   }
+  root.append(el("footer", {}, `© ${new Date().getFullYear()} ${d.name || ""}`,
+    t.badge && el("span", {}, "  ·  ", el("a", { href: `${HOME}?ref=badge`, target: "_blank", rel: "noopener", text: "Made with Folio3D" }))));
+}
+
+// One short page of big link buttons, for an Instagram or YouTube bio. Same theme, scene and effects.
+function buildBio(d, t, root, { mail, links, projects, anim }) {
+  const initials = (d.name || "").trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0] || "").join("").toUpperCase() || "✦";
+  const buttons = [
+    ...links.map((l) => el("a", { class: "btn bio-link", href: l.url, target: "_blank", rel: "noopener", text: l.label })),
+    ...projects.map((p) => ({ p, url: safeUrl(p.url) })).filter((x) => x.url).map(({ p, url }) =>
+      el("a", { class: "btn bio-link", href: url, target: "_blank", rel: "noopener" }, el("span", { text: p.title }), p.desc && el("small", { text: p.desc }))),
+    mail && el("a", { class: "btn bio-link", href: mail, text: `Email ${mail.replace(/^mailto:/i, "")}` }),
+  ].filter(Boolean);
+  if (buttons[0]) buttons[0].classList.add("solid");
+  root.append(el("section", { class: "bio" }, el("div", { class: "bio-in" },
+    el("div", { class: "avatar", "aria-hidden": "true", text: initials }),
+    heading(d.name || "Your name", t.headfx),
+    el("p", { class: "kicker", text: [d.role, d.location].filter(Boolean).join("  ·  ") }),
+    el("p", { class: "tagline", text: d.tagline }),
+    el("div", { class: "bio-links" }, buttons.map((b, i) => anim(b, i % 4))))));
   root.append(el("footer", {}, `© ${new Date().getFullYear()} ${d.name || ""}`,
     t.badge && el("span", {}, "  ·  ", el("a", { href: `${HOME}?ref=badge`, target: "_blank", rel: "noopener", text: "Made with Folio3D" }))));
 }

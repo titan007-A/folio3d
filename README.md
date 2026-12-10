@@ -10,14 +10,22 @@ There is no account and no server. The portfolio is a small JSON object; the sha
 
 | Tab | Controls |
 |---|---|
-| Content | name, role, about, skills, a moving strip of words, numbers that count up, projects, experience, links, and the order of the sections |
-| Style | 12 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
+| Content | name, role, about, skills, a moving strip of words, numbers that count up, projects (or import them from GitHub), experience, education, achievements, links, and the order of the sections |
+| Style | a full portfolio or a short link-in-bio page, 12 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
 | 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars), shape, surface, amount, speed, position |
 | Motion | how the name animates, how sections arrive, card hover, 3D tilt, magnetic buttons, custom cursor, click effects |
 
 **AI tab.** Upload a resume (PDF or text), paste one, or describe yourself, and it fills in the portfolio. A PDF is read in the browser with pdf.js and only its text is used; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
 
 "Surprise me" rolls a random combination. The six ready-made looks are a quicker starting point.
+
+**Getting it out.** Besides the share link and the HTML download:
+
+- **Deploy on Vercel** gives the portfolio its own address (`name-portfolio.vercel.app`). Vercel copies [folio3d-starter](https://github.com/titan007-A/folio3d-starter) into the person's GitHub, and the portfolio code arrives filled in through the deploy link (`envDefaults`). The starter's build turns that code into one HTML page.
+- **QR code** and a **visiting card** (3.5 × 2 inch PNG with a QR code).
+- **Resume (PDF)**: a plain one-column resume from the same details, as real text so job sites can read it.
+- **GitHub import** fills the projects from public repositories through GitHub's open API.
+- **AI review** lists what works and what to fix, on the visitor's own Groq key.
 
 Each portfolio ends with a small "Made with Folio3D" link back to the builder. It is on by default and can be switched off in the Style tab.
 
@@ -29,6 +37,7 @@ p.html                                the page a share link opens, also used as 
 site.js, site.css                     the runtime: data in, page and three.js scene out
 codec.js                              JSON -> deflate -> base64url, for the link
 ai.js                                 the AI helper (Groq, contrast check, cleaning the answer)
+resume.html, resume.js, resume.css     the printable resume, opened from a link like a share link
 404.html                              repairs share links whose # was turned into %23, otherwise says the page does not exist
 insights.js                           page-view counts (Vercel Web Analytics), live site only, address cut at the #
 vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged

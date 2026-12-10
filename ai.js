@@ -10,13 +10,15 @@ const NOT_CHAT = /whisper|tts|orpheus|playai|guard|compound|distil/i;
 const API = "https://api.groq.com/openai/v1";
 let working = null;                       // the model that answered last time, tried first next time
 const LIMITS = { name: 60, role: 60, location: 40, tagline: 140, about: 900, skills: 300, marquee: 200, email: 80 };
-const ITEMS = { stats: { value: 10, label: 40 }, projects: { title: 60, desc: 220, url: 200, image: 300, tags: 80 }, experience: { title: 60, place: 60, when: 40, desc: 260 }, links: { label: 24, url: 200 } };
+const ITEMS = { stats: { value: 10, label: 40 }, projects: { title: 60, desc: 220, url: 200, image: 300, tags: 80 }, experience: { title: 60, place: 60, when: 40, desc: 260 }, links: { label: 24, url: 200 },
+  education: { degree: 80, school: 80, when: 40, desc: 200 }, achievements: { title: 80, when: 40, desc: 200 } };
 
 const SYSTEM = `You edit the data of a personal portfolio website. You get the current data as JSON and a request. Reply with ONE JSON object:
 {"content": {...only the content fields you change...}, "theme": {...only the theme fields you change...}, "note": "one short sentence saying what you did"}
 
 Content fields: name, role, location, tagline (one line, under 140 characters), about (1-2 short paragraphs), skills (comma separated), marquee (3-6 short words, comma separated), email,
-stats [{value,label}], projects [{title,desc,url,tags}], experience [{title,place,when,desc}], links [{label,url}]. When you change a list, send the whole list.
+stats [{value,label}], projects [{title,desc,url,tags}], experience [{title,place,when,desc}], education [{degree,school,when,desc}],
+achievements [{title,when,desc}] (awards, certificates, hackathons, ranks), links [{label,url}]. When you change a list, send the whole list.
 
 Theme fields and the only values allowed:
 bg, ink, accent, accent2: hex colours like "#1b1035". ink must read clearly on bg. accent and accent2 must stand out from bg and differ from each other.
@@ -30,7 +32,8 @@ Rules:
 - Use ONLY facts found in the request or the current data. Never invent employers, numbers, projects, links, dates or an email. If something is not given, leave that field out.
 - Write like the person would: plain, specific, no buzzwords, no exclamation marks.
 - If the request is about the look, change the theme and leave the content alone. If it is a resume or a description of the person, fill the content, and pick a theme only if the current one is the default.
-- Be bold with the theme: choose colours with character and options that fit the person's field.`;
+- Be bold with the theme: choose colours with character and options that fit the person's field.
+- Leave layout as it is unless the request asks for a link-in-bio page or a full portfolio.`;
 
 async function call(key, model, messages) {
   const body = { model, messages, temperature: 0.7, response_format: { type: "json_object" } };
@@ -72,6 +75,21 @@ async function ask(key, messages) {
     try { return JSON.parse(json.choices[0].message.content); }
     catch { throw new Error("The AI's answer came back incomplete. Please try again."); }
   }
+}
+
+// A second opinion on the whole portfolio: what works, and specific things to fix.
+const REVIEWER = `You review a personal portfolio website for the person who owns it. You get its data as JSON.
+Reply with ONE JSON object: {"good": ["..."], "fix": ["..."]}
+- good: 1 or 2 short points about what already works.
+- fix: 3 to 6 specific changes, most useful first. Name the field or section and say exactly what to change, e.g.
+  "Projects: 'Chess engine' has no description. Say what it does and one result, like how fast it plays."
+- Judge what a recruiter or client sees in 30 seconds: a clear role, proof of work, a way to get in touch.
+- Do not invent facts about the person. Plain words, no buzzwords, no exclamation marks.`;
+export async function review(key, data) {
+  const { theme, ...content } = data;
+  const answer = await ask(key, [{ role: "system", content: REVIEWER }, { role: "user", content: JSON.stringify({ ...content, layout: theme?.layout }) }]);
+  const list = (v, n) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).slice(0, n).map((x) => x.trim().slice(0, 260));
+  return { good: list(answer.good, 2), fix: list(answer.fix, 6) };
 }
 
 // Contrast ratio between two hex colours, as WCAG defines it.
