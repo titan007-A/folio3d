@@ -6,6 +6,17 @@
 <title>Folio3D: build a 3D portfolio your way</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="description" content="Pick the colours, fonts, 3D scene, animations and cursor. Watch your portfolio change as you go, then share it as a link or download one HTML file. Free, no account.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folio3D">
+<meta property="og:url" content="https://folio3d-three.vercel.app/">
+<meta property="og:title" content="Folio3D: make a 3D portfolio in minutes">
+<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no signup.">
+<meta property="og:image" content="https://folio3d-three.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three 3D portfolios made with Folio3D, each in a different style">
+<meta name="twitter:card" content="summary_large_image">
+<script src="insights.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="builder.css">
@@ -47,7 +58,8 @@
     <form id="ai" class="tab" hidden autocomplete="off">
       <div class="group">Let AI build it</div>
       <p class="hint">Paste your resume or write a few lines about yourself, and it fills in the whole portfolio. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p>
-      <label>What should it do? <textarea id="ai-text" rows="7" maxlength="6000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
+      <label class="file">📄 Read my resume (PDF) <input id="ai-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
+      <label>What should it do? <textarea id="ai-text" rows="7" maxlength="12000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
       <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
       <p id="ai-note" class="note"></p>
       <ul id="ai-log"></ul>
@@ -64,6 +76,7 @@
   <footer>
     <button id="share" class="primary">Copy share link</button>
     <button id="download">Download HTML</button>
+    <button id="qr">QR code</button>
     <div class="minor"><button id="example" class="text">Load the example</button><button id="reset" class="text">Start over</button></div>
     <p id="note" class="note"></p>
     <p class="fine">Nothing is uploaded. The share link carries the whole portfolio inside it, so make a new link after changes. The downloaded file can be hosted anywhere.</p>
@@ -74,6 +87,13 @@
   <iframe id="preview" src="p.html" title="Preview of your portfolio"></iframe>
   <button id="toggle" class="primary">Preview</button>
 </main>
+
+<dialog id="qr-box" aria-labelledby="qr-title">
+  <h2 id="qr-title">Your portfolio as a QR code</h2>
+  <div id="qr-img"></div>
+  <p id="qr-size" class="hint"></p>
+  <div class="row"><button id="qr-png" class="primary">Download PNG</button><button id="qr-close">Close</button></div>
+</dialog>
 
 <template id="t-projects"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
   <label>Title <input data-k="title" maxlength="60"></label>

@@ -1,5 +1,6 @@
 import { encode } from "./codec.js";
 import { edit } from "./ai.js";
+import { renderSVG } from "./vendor/uqr.mjs";
 import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, cleanTheme } from "./site.js";
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,7 @@ const CONTROLS = {
     { g: "Layout" }, { k: "hero", t: "chips", l: "Top of page" }, { k: "nav", t: "chips", l: "Menu bar" }, { k: "work", t: "chips", l: "Projects shown as" }, { k: "backdrop", t: "chips", l: "Background pattern" },
     { g: "Shapes" }, { k: "cards", t: "chips", l: "Cards" }, { k: "btnStyle", t: "chips", l: "Button style" }, { k: "buttons", t: "chips", l: "Button corners" }, { k: "radius", t: "range", l: "Corner roundness", min: 0, max: 44, unit: "px" },
     { k: "marqueeTilt", t: "range", l: "Word strip tilt", min: -6, max: 6, unit: "°" },
+    { g: "Footer" }, { k: "badge", t: "switch", l: "Show “Made with Folio3D”" }, { hint: "A small link at the very bottom. It helps other people find the builder." },
   ],
   three: [
     { g: "Scene" }, { k: "scene", t: "chips", l: "What floats behind the page" }, { k: "shape", t: "chips", l: "Shape (shapes and object)" }, { k: "material", t: "chips", l: "Surface" },
@@ -72,6 +74,7 @@ const EMPTY = { ...Object.fromEntries(TEXT.map((k) => [k, ""])), ...Object.fromE
 let theme = { ...DEFAULT_THEME };
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const pretty = (s) => String(s).replace(/-/g, " ");
+const slug = (name) => String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "portfolio";
 
 // ---------- content tab ----------
 function addItem(kind, values = {}) {
@@ -185,10 +188,11 @@ function check(data) {
   note("Add your name first.", true); tab("content"); form.elements.name.focus();
   return false;
 }
+const shareUrl = async (data) => `${new URL("p.html", location.href).href}#${await encode(data)}`;
 $("share").onclick = async () => {
   const data = read();
   if (!check(data)) return;
-  const url = `${new URL("p.html", location.href).href}#${await encode(data)}`;
+  const url = await shareUrl(data);
   try { await navigator.clipboard.writeText(url); note(`Link copied (${url.length.toLocaleString()} characters).`); } catch { prompt("Copy this link:", url); }
   if (url.length > 6000) note("Link copied, but it is very long. Some chat apps cut long links; the HTML download is safer.", true);
 };
@@ -222,10 +226,44 @@ render(${json});
 </body>
 </html>
 `;
-  const a = h("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "portfolio"}.html` });
+  const a = h("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: `${slug(data.name)}.html` });
   a.click(); URL.revokeObjectURL(a.href);
   note("Downloaded. Rename it to index.html to host it.");
 };
+
+// ---------- QR code ----------
+// The code holds the whole share link, so a big portfolio gives a dense code. A module needs to be
+// about 0.4 mm wide on paper for a phone camera to read it, which sets the smallest print size.
+let qrFile = "";
+$("qr").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  const url = await shareUrl(data);
+  let svg, size = 0;
+  try { svg = renderSVG(url, { ecc: "L", border: 3, onEncoded: (r) => (size = r.size) }); }
+  catch { note("This portfolio is too big for a QR code. Use the link or the HTML download.", true); return; }
+  $("qr-img").replaceChildren(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+  const cm = Math.max(2, Math.ceil(size * 0.04));
+  $("qr-size").textContent = size > 90
+    ? `Scan it from the screen, or print it at least ${cm} cm wide. It is dense because the link carries your whole portfolio.`
+    : `Scan it from the screen, or print it at least ${cm} cm wide.`;
+  qrFile = svg;
+  $("qr-box").showModal();
+};
+$("qr-png").onclick = () => {
+  const img = new Image(), canvas = h("canvas", { width: 1200, height: 1200 });
+  img.onload = () => {
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, 1200, 1200);
+    canvas.toBlob((blob) => {
+      const a = h("a", { href: URL.createObjectURL(blob), download: `${slug(read().name)}-qr.png` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrFile)}`;
+};
+$("qr-close").onclick = () => $("qr-box").close();
 
 // ---------- AI ----------
 const KEY_AI = "folio3d-groq";
@@ -252,6 +290,39 @@ $("ai").addEventListener("submit", async (e) => {
   }
   $("ai-go").disabled = false;
 });
+// A resume is read here in the browser. Only its text goes on, into the box above, and from there to
+// Groq when the person presses the button. pdf.js loads the first time it is needed.
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/";
+async function pdfText(file) {
+  const pdfjs = await import(`${PDFJS}pdf.min.mjs`);
+  pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }), pages = [];
+  try {
+    const doc = await task.promise;
+    for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+      const { items } = await (await doc.getPage(i)).getTextContent();
+      pages.push(items.map((it) => (it.str || "") + (it.hasEOL ? "\n" : "")).join(""));
+    }
+  } finally { task.destroy(); }
+  return pages.join("\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+$("ai-file").onchange = async () => {
+  const file = $("ai-file").files[0];
+  $("ai-file").value = "";
+  if (!file) return;
+  if (file.size > 5e6) return aiNote("That file is over 5 MB. Try a smaller PDF.", true);
+  aiNote("Reading your resume…");
+  try {
+    const plain = file.type === "text/plain" || /\.txt$/i.test(file.name);
+    const text = (plain ? await file.text() : await pdfText(file)).slice(0, 11000);
+    if (text.replace(/\s/g, "").length < 40) return aiNote("No text found in that file. If it is a scanned picture, paste the text instead.", true);
+    $("ai-text").value = `Build my portfolio from my resume below. Use only what it says.\n\n${text}`;
+    aiNote("Resume read. Check the text, add how you want it to look if you like, then press Build with AI.");
+  } catch (err) {
+    console.error("Folio3D: could not read the file", err);
+    aiNote("Could not read that file. Try another PDF, or paste the text.", true);
+  }
+};
 $("ai-undo").onclick = () => { if (before) { fill(before); changed(); before = null; $("ai-undo").hidden = true; aiNote("Put back."); } };
 
 // ---------- wiring ----------
