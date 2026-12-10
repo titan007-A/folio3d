@@ -4,7 +4,7 @@ A builder for 3D portfolio websites. You fill in your details, choose how it sho
 
 **Try it: https://folio3d-three.vercel.app**
 
-There is no account and no server. The portfolio is a small JSON object; the share link carries it after the `#`, and the download is one HTML file you can host anywhere.
+There is no account and no server. The portfolio is a small JSON object; the share link carries it after the `#`, and the download is one HTML file you can host anywhere. The same link can be shown as a QR code, for a resume or a visiting card.
 
 ## What you can change
 
@@ -15,9 +15,11 @@ There is no account and no server. The portfolio is a small JSON object; the sha
 | 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars), shape, surface, amount, speed, position |
 | Motion | how the name animates, how sections arrive, card hover, 3D tilt, magnetic buttons, custom cursor, click effects |
 
-**AI tab.** Paste a resume or describe yourself and it fills in the portfolio; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
+**AI tab.** Upload a resume (PDF or text), paste one, or describe yourself, and it fills in the portfolio. A PDF is read in the browser with pdf.js and only its text is used; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
 
 "Surprise me" rolls a random combination. The six ready-made looks are a quicker starting point.
+
+Each portfolio ends with a small "Made with Folio3D" link back to the builder. It is on by default and can be switched off in the Style tab.
 
 ## How it is put together
 
@@ -27,11 +29,17 @@ p.html                                the page a share link opens, also used as 
 site.js, site.css                     the runtime: data in, page and three.js scene out
 codec.js                              JSON -> deflate -> base64url, for the link
 ai.js                                 the AI helper (Groq, contrast check, cleaning the answer)
+404.html                              repairs share links whose # was turned into %23, otherwise says the page does not exist
+insights.js                           page-view counts (Vercel Web Analytics), live site only, address cut at the #
+vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged
+og.jpg, og-share.jpg                  the pictures shown when the builder or a share link is posted in a chat
 ```
 
 `site.js` is the only part a finished portfolio needs. The download pastes it and the CSS into one file; three.js and the fonts load from a CDN.
 
 Text typed into the builder is only ever inserted as text, links are limited to `http`, `https` and `mailto`, and every theme value is checked against a list or a range before it is used. A share link is data someone else may have written, so it is treated that way.
+
+The live site counts page views with Vercel Web Analytics, which sets no cookies. The address is cut at the `#` before it is sent, so a portfolio's content never reaches the analytics. The builder's preview frame, downloaded files and copies hosted elsewhere are not counted.
 
 ## Run it
 
@@ -45,5 +53,6 @@ python3 -m http.server 8000
 
 - A share link cannot be edited after it is made. Change something, copy a new link.
 - Project pictures are links to images hosted elsewhere; nothing is uploaded.
-- Very long portfolios make very long links. The download does not have that problem.
+- Very long portfolios make very long links, and a dense QR code that needs to be printed about 6 cm wide. The download does not have that problem.
+- A portfolio shared as a link shows the same general preview picture in chats, because its content sits after the `#`, which chat apps do not read.
 - The 3D scene needs WebGL. Without it the page still works, without the scene.

@@ -24,13 +24,15 @@ export const OPTIONS = {
   work: ["grid", "scroller", "rows"],
 };
 export const SECTIONS = ["marquee", "about", "stats", "work", "experience", "contact"];
+// Where the "Made with Folio3D" link points. Absolute, because a downloaded portfolio is hosted elsewhere.
+export const HOME = "https://folio3d-three.vercel.app/";
 export const DEFAULT_THEME = {
   bg: "#fff4e0", ink: "#1b1035", accent: "#ff4d2e", accent2: "#7b2ff7",
   display: "Syne", customDisplay: "", body: "DM Sans", heavy: true, upper: false, tracking: -3, scale: 100,
   radius: 22, buttons: "pill", btnStyle: "plain", cards: "glass", hover: "lift", tilt: true, magnetic: true,
   entrance: "fade-up", speed: 60, hero: "left", headfx: "rise", backdrop: "mesh", nav: "glass", progress: true,
   scene: "shapes", shape: "mix", material: "flat", density: 40, sceneSpeed: 100, scenePos: "center", sceneMouse: true,
-  cursor: "ring", emoji: "✨", click: "confetti", work: "grid", marqueeTilt: -2, order: SECTIONS, hide: [],
+  cursor: "ring", emoji: "✨", click: "confetti", work: "grid", marqueeTilt: -2, order: SECTIONS, hide: [], badge: true,
 };
 
 // ---------- reading the data safely ----------
@@ -44,7 +46,7 @@ export function cleanTheme(t = {}) {
   const d = DEFAULT_THEME, out = {};
   for (const k of ["bg", "ink", "accent", "accent2"]) out[k] = hex(t[k], d[k]);
   for (const k of Object.keys(OPTIONS)) out[k] = pick(t[k], k);
-  for (const k of ["heavy", "upper", "tilt", "magnetic", "progress", "sceneMouse"]) out[k] = typeof t[k] === "boolean" ? t[k] : d[k];
+  for (const k of ["heavy", "upper", "tilt", "magnetic", "progress", "sceneMouse", "badge"]) out[k] = typeof t[k] === "boolean" ? t[k] : d[k];
   out.display = DISPLAY_FONTS[t.display] ? t.display : d.display;
   out.customDisplay = fontName(t.customDisplay);
   out.body = BODY_FONTS.includes(t.body) ? t.body : d.body;
@@ -166,7 +168,8 @@ function buildPage(d, t, root) {
     if (s === "marquee") node.style.setProperty("--tilt", `${t.marqueeTilt}deg`);
     root.append(node);
   }
-  root.append(el("footer", { text: `© ${new Date().getFullYear()} ${d.name || ""}` }));
+  root.append(el("footer", {}, `© ${new Date().getFullYear()} ${d.name || ""}`,
+    t.badge && el("span", {}, "  ·  ", el("a", { href: `${HOME}?ref=badge`, target: "_blank", rel: "noopener", text: "Made with Folio3D" }))));
 }
 
 // ---------- three.js scenes ----------

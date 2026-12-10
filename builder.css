@@ -57,6 +57,17 @@ input[type=color] { display:block; width:100%; height:2.6rem; border:1.5px solid
 #order li span { flex:1; } #order li.off span { opacity:.4; text-decoration:line-through; }
 #order button { border:0; padding:.15rem .45rem; background:none; font-weight:500; } #order button:hover { background:var(--line); }
 aside footer { border-top:2px solid var(--ink); padding:.8rem 1.2rem .9rem; display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+#share { grid-column:1/-1; }
+label.file { display:block; text-align:center; cursor:pointer; border:1.5px dashed #b9aecb; border-radius:10px; padding:.7rem; margin-bottom:.8rem; font-weight:700; color:var(--ink); background:#fff; }
+label.file:hover { border-color:var(--ink); }
+label.file:focus-within { outline:2.5px solid var(--accent2); outline-offset:1px; }
+label.file input { position:absolute; width:1px; height:1px; opacity:0; }
+#qr-box { border:2px solid var(--ink); border-radius:16px; padding:1.2rem; width:min(92vw,25rem); background:var(--paper); color:var(--ink); }
+#qr-box::backdrop { background:rgba(27,16,53,.45); }
+#qr-box h2 { font:800 1.15rem Syne,sans-serif; margin:0 0 .8rem; }
+#qr-img svg { display:block; width:100%; height:auto; border-radius:8px; image-rendering:pixelated; }
+#qr-box .hint { margin:.7rem 0; }
+#qr-box .row { display:flex; gap:.5rem; } #qr-box .row button { flex:1; }
 .minor { grid-column:1/-1; display:flex; justify-content:space-between; }
 .note { grid-column:1/-1; margin:0; font-size:.85rem; min-height:1.2rem; color:#12805c; } .note.bad { color:#c0271a; }
 .fine { grid-column:1/-1; margin:0; font-size:.74rem; color:var(--soft); line-height:1.45; }
@@ -69,6 +80,7 @@ iframe { width:100%; height:100%; border:0; display:block; background:#fff4e0; }
   body.viewing aside { display:none; }
   #toggle { display:block; }
   .fine { display:none; }
+  .minor, .note { padding-right:7.5rem; }   /* keep "Start over" and messages clear of the floating Preview button */
 }
 button.wide { width:100%; margin-bottom:.6rem; } button:disabled { opacity:.5; cursor:wait; }
 .hint a { color:var(--accent2); }
