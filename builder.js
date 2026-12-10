@@ -1,11 +1,11 @@
 import { encode } from "./codec.js";
-import { edit } from "./ai.js";
-import { renderSVG } from "./vendor/uqr.mjs";
-import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, cleanTheme } from "./site.js";
+import { edit, review } from "./ai.js";
+import { renderSVG, encode as qrEncode } from "./vendor/uqr.mjs";
+import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, HOME, cleanTheme } from "./site.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("content"), frame = $("preview");
-const KEY = "folio3d-v2", LISTS = ["stats", "projects", "experience", "links"], TEXT = ["name", "role", "location", "tagline", "about", "skills", "marquee", "email"];
+const KEY = "folio3d-v2", LISTS = ["stats", "projects", "experience", "education", "achievements", "links"], TEXT = ["name", "role", "location", "tagline", "about", "skills", "marquee", "email"];
 
 // Colour sets: background, text, accent, second accent.
 const PALETTES = {
@@ -28,6 +28,7 @@ const VIBES = {
 // What each tab shows. t: chips | select | range | switch | text | colors | palettes | vibes
 const CONTROLS = {
   style: [
+    { g: "Page type" }, { k: "layout", t: "chips", l: "What kind of page" }, { hint: "Link in bio is one short page of big link buttons, for an Instagram or YouTube bio." },
     { g: "Ready-made looks" }, { t: "vibes" },
     { g: "Colours" }, { t: "palettes" }, { t: "colors" },
     { g: "Type" }, { k: "display", t: "select", l: "Heading font", o: Object.keys(DISPLAY_FONTS) }, { k: "customDisplay", t: "text", l: "…or type any Google Font name", ph: "e.g. Lobster" },
@@ -65,6 +66,11 @@ const EXAMPLE = {
   experience: [
     { title: "Creative developer", place: "Studio Kite", when: "2023 to now", desc: "Lead the build on launch sites for consumer brands." },
     { title: "Frontend developer", place: "Paperboat", when: "2020 to 2023", desc: "Built the design system and the marketing site." },
+  ],
+  education: [{ degree: "B.Des, Communication Design", school: "Coastline School of Design", when: "2015 to 2019", desc: "" }],
+  achievements: [
+    { title: "Site of the Day, for Tidewater", when: "2024", desc: "A design award for the surf school booking site." },
+    { title: "Winner, Web3D Jam", when: "2022", desc: "A 48-hour contest for 3D on the web." },
   ],
   links: [{ label: "GitHub", url: "https://github.com" }, { label: "Instagram", url: "https://instagram.com" }],
   theme: { ...DEFAULT_THEME },
@@ -150,7 +156,7 @@ function set(patch, redraw = true) {
 const any = (a) => a[Math.floor(Math.random() * a.length)];
 $("dice").onclick = () => {
   const patch = palette(any(Object.values(PALETTES)));
-  for (const k of Object.keys(OPTIONS)) patch[k] = any(OPTIONS[k].filter((o) => !(k === "scene" && o === "none") && !(k === "entrance" && o === "none")));
+  for (const k of Object.keys(OPTIONS)) if (k !== "layout") patch[k] = any(OPTIONS[k].filter((o) => !(k === "scene" && o === "none") && !(k === "entrance" && o === "none")));
   set({ ...patch, display: any(Object.keys(DISPLAY_FONTS)), customDisplay: "", body: any(BODY_FONTS), upper: Math.random() < 0.4, heavy: Math.random() < 0.8,
     radius: any([0, 6, 16, 24, 36]), density: any([20, 40, 60, 80]), tilt: Math.random() < 0.7, tracking: any([-4, -2, 0, 2]), scale: any([85, 95, 100]) });
   note("New look. Keep rolling, or fine-tune it in the tabs.");
@@ -167,7 +173,9 @@ function read() {
   const items = (kind) => [...$(kind).children].map((n) => Object.fromEntries([...n.querySelectorAll("[data-k]")].map((i) => [i.dataset.k, i.value.trim()])));
   const out = Object.fromEntries(TEXT.map((k) => [k, form.elements[k].value.trim()]));
   out.stats = items("stats").filter((s) => s.value); out.projects = items("projects").filter((p) => p.title);
-  out.experience = items("experience").filter((j) => j.title); out.links = items("links").filter((l) => l.label && l.url);
+  out.experience = items("experience").filter((j) => j.title);
+  out.education = items("education").filter((e) => e.degree || e.school); out.achievements = items("achievements").filter((a) => a.title);
+  out.links = items("links").filter((l) => l.label && l.url);
   out.theme = theme;
   return out;
 }
@@ -265,6 +273,142 @@ $("qr-png").onclick = () => {
 };
 $("qr-close").onclick = () => $("qr-box").close();
 
+// ---------- more: menu, visiting card, resume, deploy ----------
+const more = $("more");
+for (const b of more.querySelectorAll(".menu button")) b.addEventListener("click", () => (more.open = false));
+document.addEventListener("click", (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
+addEventListener("blur", () => (more.open = false));     // a click in the preview frame moves focus out of this page
+more.addEventListener("keydown", (e) => { if (e.key === "Escape") { more.open = false; more.querySelector("summary").focus(); } });
+const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+
+// A card at 3.5 x 2 inches and 300 dpi. The QR code sits on white so it scans on any background.
+const CARD_KEY = "folio3d-card";
+async function drawCard() {
+  const data = read(), t = theme, link = $("card-link").value.trim(), phone = $("card-phone").value.trim();
+  localStorage.setItem(CARD_KEY, JSON.stringify({ link, phone }));
+  await Promise.all(['800 60px Syne', '500 28px "DM Sans"', '400 26px "DM Sans"'].map((f) => document.fonts.load(f).catch(() => {})));
+  const c = $("card-canvas"), x = c.getContext("2d"), W = c.width, H = c.height, left = 64, room = 520;
+  x.fillStyle = t.bg; x.fillRect(0, 0, W, H);
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, t.accent); g.addColorStop(1, t.accent2);
+  x.fillStyle = g; x.fillRect(0, H - 24, W, 24);
+  const write = (text, weight, size, min, family, y, alpha = 1) => {
+    let px = size;
+    do x.font = `${weight} ${px}px ${family}`; while (x.measureText(text).width > room && --px > min);
+    x.globalAlpha = alpha; x.fillText(text, left, y, room); x.globalAlpha = 1;
+  };
+  x.fillStyle = t.ink;
+  write(data.name || "Your name", 800, 64, 30, "Syne", 170);
+  write([data.role, data.location].filter(Boolean).join("  ·  "), 500, 30, 20, '"DM Sans"', 222, 0.78);
+  x.fillStyle = t.accent; x.fillRect(left, 262, 72, 6); x.fillStyle = t.ink;
+  const shared = /\/p\.html#/.test(link);
+  [data.email, phone, link && (shared ? "Scan the code to see my portfolio" : link.replace(/^https?:\/\//i, "").replace(/\/$/, ""))]
+    .filter(Boolean).forEach((line, i) => write(line, 400, 27, 18, '"DM Sans"', 330 + i * 46));
+  let q = null;
+  for (const ecc of ["M", "L"]) { if (q || !link) break; try { q = qrEncode(link, { ecc, border: 2 }); } catch {} }
+  if (q) {
+    const box = 400, bx = W - box - 56, by = (H - 24 - box) / 2, m = box / q.size;
+    x.fillStyle = "#fff"; x.beginPath(); x.roundRect(bx, by, box, box, 18); x.fill();
+    x.fillStyle = "#000";
+    for (let r = 0; r < q.size; r++) for (let col = 0; col < q.size; col++)
+      if (q.data[r][col]) x.fillRect(Math.floor(bx + col * m), Math.floor(by + r * m), Math.ceil(m), Math.ceil(m));
+  }
+  const mm = q ? 34 / q.size : 0;   // the 400 px code is about 34 mm wide on the printed card
+  $("card-note").textContent = !link ? "Add a link to put a QR code on the card."
+    : !q ? "That link is too long for a QR code."
+    : mm < 0.4 ? "This link is long, so the code is very fine and may not scan from a printed card. A short link works best, like the address you get from Deploy on Vercel."
+    : "Print it at 3.5 × 2 inches (89 × 51 mm), the usual card size.";
+}
+$("card").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(CARD_KEY)) || {}; } catch {}
+  $("card-link").value = saved.link || await shareUrl(data);
+  $("card-phone").value = saved.phone || "";
+  $("card-box").showModal();
+  await drawCard();
+};
+let cardTimer;
+for (const id of ["card-link", "card-phone"]) $(id).oninput = () => { clearTimeout(cardTimer); cardTimer = setTimeout(drawCard, 250); };
+$("card-png").onclick = () => $("card-canvas").toBlob((blob) => {
+  const a = h("a", { href: URL.createObjectURL(blob), download: `${slug(read().name)}-card.png` });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("card-close").onclick = () => $("card-box").close();
+
+// The resume opens in a new tab from the same data, ready to save as a PDF.
+$("resume").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  const win = window.open("", "_blank");          // opened inside the click, so pop-up blockers allow it
+  if (!win) return note("The browser blocked the new tab. Allow pop-ups for this site and try again.", true);
+  win.location.href = `${new URL("resume.html", location.href).href}#${await encode(data)}`;
+  note("Your resume opened in a new tab. Press Save as PDF there.");
+};
+
+// Deploy: Vercel copies a small starter site into the person's GitHub and builds it from the code they paste.
+const STARTER = "https://github.com/titan007-A/folio3d-starter";
+let deployCode = "";
+$("deploy").onclick = async () => {
+  const data = read();
+  if (!check(data)) return;
+  deployCode = await encode(data);
+  const name = `${slug(data.name)}-portfolio`.slice(0, 90);
+  const params = new URLSearchParams({ "repository-url": STARTER, "project-name": name, "repository-name": name, env: "FOLIO3D_PORTFOLIO",
+    envDescription: "Your portfolio code from Folio3D. It is filled in for you; if the box is empty, paste it (it was copied when you pressed Deploy on Vercel).", envLink: HOME });
+  // Vercel fills the box from the link. A very long code stays out of the address and is pasted instead.
+  if (deployCode.length <= 6000) params.set("envDefaults", JSON.stringify({ FOLIO3D_PORTFOLIO: deployCode }));
+  $("deploy-go").href = `https://vercel.com/new/clone?${params}`;
+  $("deploy-name").textContent = name;
+  const copied = await copyText(deployCode);
+  $("deploy-copy").textContent = copied ? "Copy it again" : "Copy the code";
+  $("deploy-box").showModal();
+};
+$("deploy-copy").onclick = async () => { $("deploy-copy").textContent = (await copyText(deployCode)) ? "Copied" : "Copy failed: use the HTML download instead"; };
+$("deploy-close").onclick = () => $("deploy-box").close();
+
+// ---------- GitHub import ----------
+// Public repositories only, read from GitHub's open API (no key; GitHub allows 60 requests an hour per visitor).
+const ghNote = (text, bad = false) => { $("gh-note").textContent = text; $("gh-note").classList.toggle("bad", bad); };
+async function github(path) {
+  const res = await fetch(`https://api.github.com${path}`, { headers: { Accept: "application/vnd.github+json" } });
+  if (res.status === 404) throw new Error("There is no GitHub account with that name.");
+  if (res.status === 403 || res.status === 429) throw new Error("GitHub's limit for this hour is used up. Try again in a while.");
+  if (!res.ok) throw new Error(`GitHub answered with an error (${res.status}).`);
+  return res.json();
+}
+$("gh-user").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("gh-go").click(); } });
+$("gh-go").onclick = async () => {
+  const user = $("gh-user").value.trim().replace(/^@/, "").replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").split(/[/?#]/)[0];
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(user)) return ghNote("Type a GitHub username, like the part after github.com/.", true);
+  $("gh-go").disabled = true; ghNote("Reading GitHub…");
+  try {
+    const [profile, repos] = await Promise.all([github(`/users/${user}`), github(`/users/${user}/repos?per_page=100&sort=pushed`)]);
+    const picked = repos.filter((r) => !r.fork && !r.archived && r.name.toLowerCase() !== user.toLowerCase())
+      .sort((a, b) => b.stargazers_count - a.stargazers_count || Date.parse(b.pushed_at) - Date.parse(a.pushed_at)).slice(0, 6);
+    if (!picked.length) throw new Error("That account has no public projects of its own yet.");
+    const now = read();
+    if (now.projects.length && !confirm(`Replace your ${now.projects.length} project${now.projects.length > 1 ? "s" : ""} with ${picked.length} from GitHub?`)) return ghNote("");
+    const web = (u) => (/^https?:\/\/\S+$/i.test(u || "") ? u : "");
+    const projects = picked.map((r) => ({ title: r.name.slice(0, 60), desc: (r.description || "").slice(0, 220), url: web(r.homepage) || r.html_url, image: "",
+      tags: [r.language, ...(r.topics || [])].filter(Boolean).slice(0, 3).join(", ").slice(0, 80) }));
+    const links = [...now.links];
+    if (!links.some((l) => /github\.com/i.test(l.url))) links.push({ label: "GitHub", url: profile.html_url });
+    else links.forEach((l) => { if (/^https?:\/\/(www\.)?github\.com\/?$/i.test(l.url)) l.url = profile.html_url; });
+    const blog = web(profile.blog) || (profile.blog && web(`https://${profile.blog}`));
+    if (blog && !links.some((l) => l.url.replace(/\/$/, "") === blog.replace(/\/$/, ""))) links.push({ label: "Website", url: blog.slice(0, 200) });
+    fill({ ...now, name: now.name || (profile.name || "").slice(0, 60), location: now.location || (profile.location || "").slice(0, 40),
+      tagline: now.tagline || (profile.bio || "").slice(0, 140), projects, links: links.slice(0, 8) });
+    changed();
+    const bare = projects.filter((p) => !p.desc).length;
+    ghNote(`Added ${projects.length} projects from GitHub.${bare ? ` ${bare} ${bare > 1 ? "have" : "has"} no description yet: add a line saying what ${bare > 1 ? "each one does" : "it does"}.` : ""}`);
+  } catch (err) {
+    ghNote(err.message || "Could not read GitHub.", true);
+  } finally {
+    $("gh-go").disabled = false;
+  }
+};
+
 // ---------- AI ----------
 const KEY_AI = "folio3d-groq";
 let before = null;
@@ -322,6 +466,21 @@ $("ai-file").onchange = async () => {
     console.error("Folio3D: could not read the file", err);
     aiNote("Could not read that file. Try another PDF, or paste the text.", true);
   }
+};
+$("ai-review").onclick = async () => {
+  const key = $("ai-key").value.trim();
+  if (!key) { aiNote("Add your Groq key below first. It is free.", true); $("ai-key").focus(); return; }
+  $("ai-review").disabled = true; aiNote("Reading your portfolio…");
+  try {
+    const { good, fix } = await review(key, read());
+    if (!good.length && !fix.length) throw new Error("The review came back empty. Please try again.");
+    $("ai-log").prepend(h("li", { className: "review" }, h("b", { textContent: "Review of your portfolio" }),
+      ...good.map((g) => h("p", { textContent: `Works: ${g}` })), h("ol", {}, ...fix.map((f) => h("li", { textContent: f })))));
+    aiNote("The review is below. You can ask the AI to make any of these changes.");
+  } catch (err) {
+    aiNote(err.message || "Something went wrong.", true);
+  }
+  $("ai-review").disabled = false;
 };
 $("ai-undo").onclick = () => { if (before) { fill(before); changed(); before = null; $("ai-undo").hidden = true; aiNote("Put back."); } };
 

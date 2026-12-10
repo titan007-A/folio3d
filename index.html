@@ -47,8 +47,13 @@
         <label>Moving strip of words <small>commas</small><input name="marquee" maxlength="200" placeholder="Design, Code, Motion"></label>
       </fieldset>
       <fieldset><legend>Numbers</legend><div id="stats"></div><button type="button" class="add" data-add="stats">+ Add a number</button></fieldset>
-      <fieldset><legend>Projects</legend><div id="projects"></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
+      <fieldset><legend>Projects</legend>
+        <div class="gh"><input id="gh-user" maxlength="80" placeholder="GitHub username" aria-label="GitHub username" autocomplete="off"><button type="button" id="gh-go">Import from GitHub</button></div>
+        <p id="gh-note" class="note"></p>
+        <div id="projects"></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
       <fieldset><legend>Experience</legend><div id="experience"></div><button type="button" class="add" data-add="experience">+ Add a role</button></fieldset>
+      <fieldset><legend>Education</legend><div id="education"></div><button type="button" class="add" data-add="education">+ Add a school or course</button></fieldset>
+      <fieldset><legend>Achievements</legend><p class="hint">Awards, certificates, hackathons, ranks.</p><div id="achievements"></div><button type="button" class="add" data-add="achievements">+ Add an achievement</button></fieldset>
       <fieldset><legend>Contact</legend>
         <label>Email <input name="email" type="email" maxlength="80" placeholder="you@example.com"></label>
         <div id="links"></div><button type="button" class="add" data-add="links">+ Add a link</button>
@@ -59,8 +64,10 @@
       <div class="group">Let AI build it</div>
       <p class="hint">Paste your resume or write a few lines about yourself, and it fills in the whole portfolio. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p>
       <label class="file">📄 Read my resume (PDF) <input id="ai-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
+      <p class="hint">On LinkedIn? Open your profile, press More, then Save to PDF, and upload that file here.</p>
       <label>What should it do? <textarea id="ai-text" rows="7" maxlength="12000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
       <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
+      <button id="ai-review" class="wide" type="button">Review my portfolio</button>
       <p id="ai-note" class="note"></p>
       <ul id="ai-log"></ul>
       <div class="group">Your key</div>
@@ -75,8 +82,16 @@
 
   <footer>
     <button id="share" class="primary">Copy share link</button>
-    <button id="download">Download HTML</button>
-    <button id="qr">QR code</button>
+    <button id="deploy" class="vercel"><span aria-hidden="true">▲</span> Deploy on Vercel</button>
+    <details id="more" class="more">
+      <summary>More</summary>
+      <div class="menu">
+        <button id="download" type="button">Download HTML</button>
+        <button id="qr" type="button">QR code</button>
+        <button id="card" type="button">Visiting card</button>
+        <button id="resume" type="button">Resume (PDF)</button>
+      </div>
+    </details>
     <div class="minor"><button id="example" class="text">Load the example</button><button id="reset" class="text">Start over</button></div>
     <p id="note" class="note"></p>
     <p class="fine">Nothing is uploaded. The share link carries the whole portfolio inside it, so make a new link after changes. The downloaded file can be hosted anywhere.</p>
@@ -95,6 +110,26 @@
   <div class="row"><button id="qr-png" class="primary">Download PNG</button><button id="qr-close">Close</button></div>
 </dialog>
 
+<dialog id="card-box" aria-labelledby="card-title">
+  <h2 id="card-title">Visiting card</h2>
+  <canvas id="card-canvas" width="1050" height="600" aria-label="Preview of your visiting card"></canvas>
+  <label>Link for the QR code <input id="card-link" maxlength="300" placeholder="https://your-name.vercel.app"></label>
+  <label>Phone <small>optional</small><input id="card-phone" maxlength="24"></label>
+  <p id="card-note" class="hint"></p>
+  <div class="row"><button id="card-png" class="primary">Download PNG</button><button id="card-close">Close</button></div>
+</dialog>
+
+<dialog id="deploy-box" aria-labelledby="deploy-title">
+  <h2 id="deploy-title">Put it online with your own name</h2>
+  <ol class="steps">
+    <li>Open Vercel and sign in with GitHub. It is free.</li>
+    <li>Your portfolio code is already filled in, in the box named <code>FOLIO3D_PORTFOLIO</code>. If that box is empty, paste it: it is copied. <button type="button" id="deploy-copy" class="text">Copy it again</button></li>
+    <li>Press Deploy and wait about a minute.</li>
+  </ol>
+  <p class="hint">You get your own address, like <b id="deploy-name">your-name</b>.vercel.app, and you can add your own domain later. Vercel also puts a copy of the site's code in your GitHub. To change the portfolio later, make a new code here, paste it in Vercel under Settings, Environment Variables, and redeploy.</p>
+  <div class="row"><a id="deploy-go" class="button primary" target="_blank" rel="noopener">Open Vercel</a><button type="button" id="deploy-close">Close</button></div>
+</dialog>
+
 <template id="t-projects"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
   <label>Title <input data-k="title" maxlength="60"></label>
   <label>What it is <textarea data-k="desc" rows="2" maxlength="220"></textarea></label>
@@ -105,6 +140,13 @@
   <div class="two"><label>Role <input data-k="title" maxlength="60"></label><label>Where <input data-k="place" maxlength="60"></label></div>
   <label>When <input data-k="when" maxlength="40" placeholder="2023 to now"></label>
   <label>What you did <textarea data-k="desc" rows="2" maxlength="260"></textarea></label></div></template>
+<template id="t-education"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
+  <div class="two"><label>Degree or course <input data-k="degree" maxlength="80" placeholder="B.Tech, Computer Science"></label><label>School <input data-k="school" maxlength="80"></label></div>
+  <label>When <input data-k="when" maxlength="40" placeholder="2021 to 2025"></label>
+  <label>Notes <small>optional</small><textarea data-k="desc" rows="2" maxlength="200" placeholder="CGPA, subjects, clubs"></textarea></label></div></template>
+<template id="t-achievements"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
+  <div class="two"><label>What <input data-k="title" maxlength="80" placeholder="Winner, Smart India Hackathon"></label><label>When <input data-k="when" maxlength="40" placeholder="2024"></label></div>
+  <label>Details <small>optional</small><textarea data-k="desc" rows="2" maxlength="200"></textarea></label></div></template>
 <template id="t-stats"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
   <label>Number <input data-k="value" maxlength="10" placeholder="40+"></label><label>Label <input data-k="label" maxlength="40" placeholder="projects shipped"></label></div></template>
 <template id="t-links"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
