@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfolio</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
@@ -26,6 +27,16 @@ function show(data) {
 // The builder sends the data straight to its preview frame.
 let got = false;
 addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.portfolio) { got = true; show(e.data.portfolio); } });
+
+// The portfolio itself is the part of the address after the #. A menu link such as #work would
+// replace it, and the page would then break on reload or when its address is copied, so scroll instead.
+addEventListener("click", (e) => {
+  const a = e.target.closest?.('a[href^="#"]');
+  const target = a && document.getElementById(a.getAttribute("href").slice(1));
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView();
+});
 
 if (location.hash.length > 1) {
   try { show(await decode(location.hash.slice(1))); }
