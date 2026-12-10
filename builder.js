@@ -196,12 +196,28 @@ function check(data) {
   note("Add your name first.", true); tab("content"); form.elements.name.focus();
   return false;
 }
-const shareUrl = async (data) => `${new URL("p.html", location.href).href}#${await encode(data)}`;
+// The long link carries the portfolio after the #. The short one, /s/<id>, asks the server to keep the
+// same code; when that fails (offline, or the builder opened from a file) the long link is used.
+let lastShort = { code: "", url: "" };
+async function shareUrl(data) {
+  const code = await encode(data);
+  if (code === lastShort.code) return lastShort.url;
+  try {
+    const res = await fetch(new URL("api/link", location.href), {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(8000) });
+    const { id } = res.ok ? await res.json() : {};
+    if (!/^[\w-]{10}$/.test(id || "")) throw new Error("no id");
+    lastShort = { code, url: new URL(`s/${id}`, location.href).href };
+    return lastShort.url;
+  } catch { return `${new URL("p.html", location.href).href}#${code}`; }
+}
 $("share").onclick = async () => {
   const data = read();
   if (!check(data)) return;
+  note("Making the link…");
   const url = await shareUrl(data);
-  try { await navigator.clipboard.writeText(url); note(`Link copied (${url.length.toLocaleString()} characters).`); } catch { prompt("Copy this link:", url); }
+  const short = url.includes("/s/");
+  try { await navigator.clipboard.writeText(url); note(short ? `Link copied: ${url}` : `Link copied (${url.length.toLocaleString()} characters).`); } catch { prompt("Copy this link:", url); }
   if (url.length > 6000) note("Link copied, but it is very long. Some chat apps cut long links; the HTML download is safer.", true);
 };
 // One self-contained file: styles and runtime are pasted in, only three.js and the fonts come from a CDN.
@@ -253,7 +269,7 @@ $("qr").onclick = async () => {
   $("qr-img").replaceChildren(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
   const cm = Math.max(2, Math.ceil(size * 0.04));
   $("qr-size").textContent = size > 90
-    ? `Scan it from the screen, or print it at least ${cm} cm wide. It is dense because the link carries your whole portfolio.`
+    ? `Scan it from the screen, or print it at least ${cm} cm wide. It is dense because the link carries your whole portfolio (the short link could not be made just now).`
     : `Scan it from the screen, or print it at least ${cm} cm wide.`;
   qrFile = svg;
   $("qr-box").showModal();
@@ -315,7 +331,7 @@ async function drawCard() {
   const mm = q ? 34 / q.size : 0;   // the 400 px code is about 34 mm wide on the printed card
   $("card-note").textContent = !link ? "Add a link to put a QR code on the card."
     : !q ? "That link is too long for a QR code."
-    : mm < 0.4 ? "This link is long, so the code is very fine and may not scan from a printed card. A short link works best, like the address you get from Deploy on Vercel."
+    : mm < 0.4 ? "This link is long, so the code is very fine and may not scan from a printed card. Use a short link: the one Copy share link gives, or your address from Deploy on Vercel."
     : "Print it at 3.5 × 2 inches (89 × 51 mm), the usual card size.";
 }
 $("card").onclick = async () => {

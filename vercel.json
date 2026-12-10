@@ -1,0 +1,4 @@
+{
+  "rewrites": [{ "source": "/s/:id", "destination": "/api/s?id=:id" }],
+  "functions": { "api/s.js": { "includeFiles": "{p.html,404.html}" } }
+}
