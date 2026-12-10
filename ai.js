@@ -35,14 +35,21 @@ Rules:
 - Be bold with the theme: choose colours with character and options that fit the person's field.
 - Leave layout as it is unless the request asks for a link-in-bio page or a full portfolio.`;
 
-async function call(key, model, messages) {
-  const body = { model, messages, temperature: 0.7, response_format: { type: "json_object" } };
-  // GPT-OSS thinks before it answers: keep that short, and out of the answer so the answer stays plain JSON.
-  if (model.startsWith("openai/gpt-oss")) Object.assign(body, { reasoning_effort: "low", reasoning_format: "hidden" });
+async function post(key, body) {
   const res = await fetch(`${API}/chat/completions`, {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   return { status: res.status, json: await res.json().catch(() => ({})) };
+}
+async function call(key, model, messages) {
+  const plain = { model, messages, temperature: 0.7, response_format: { type: "json_object" } };
+  // GPT-OSS thinks before it answers: keep that short, and out of the answer so the answer stays plain JSON.
+  // Groq takes include_reasoning for these models, not reasoning_format.
+  if (!model.startsWith("openai/gpt-oss")) return post(key, plain);
+  const r = await post(key, { ...plain, reasoning_effort: "low", include_reasoning: false });
+  // A setting the model no longer takes (Groq changes them): ask again without the extras.
+  const refused = r.status === 400 && r.json.error?.code !== "json_validate_failed" && /reasoning|not supported|unsupported|property/i.test(r.json.error?.message || "");
+  return refused ? post(key, plain) : r;
 }
 
 // The chat models this key can use right now, as Groq lists them.
