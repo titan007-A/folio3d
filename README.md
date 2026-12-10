@@ -4,7 +4,7 @@ A builder for 3D portfolio websites. You fill in your details, choose how it sho
 
 **Try it: https://folio3d-three.vercel.app**
 
-There is no account and no server. The portfolio is a small JSON object; the share link carries it after the `#`, and the download is one HTML file you can host anywhere. The same link can be shown as a QR code, for a resume or a visiting card.
+There is no account. The portfolio is a small JSON object. **Copy share link** saves it once and gives a short link (`/s/k7Qx2aB9c1`); the long form of the link carries it after the `#` and needs no server at all. The download is one HTML file you can host anywhere. The link can also be shown as a QR code, for a resume or a visiting card.
 
 ## What you can change
 
@@ -40,6 +40,10 @@ ai.js                                 the AI helper (Groq, contrast check, clean
 resume.html, resume.js, resume.css     the printable resume, opened from a link like a share link
 404.html                              repairs share links whose # was turned into %23, otherwise says the page does not exist
 insights.js                           page-view counts (Vercel Web Analytics), live site only, address cut at the #
+api/link.js                           saves a portfolio code, answers with its short id
+api/s.js                              /s/<id>: p.html with that code built in and the person's name in the link preview
+lib/portfolio.js                      what both functions accept as a portfolio code
+vercel.json                           sends /s/<id> to api/s.js
 vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged
 og.jpg, og-share.jpg                  the pictures shown when the builder or a share link is posted in a chat
 ```
@@ -48,7 +52,9 @@ og.jpg, og-share.jpg                  the pictures shown when the builder or a s
 
 Text typed into the builder is only ever inserted as text, links are limited to `http`, `https` and `mailto`, and every theme value is checked against a list or a range before it is used. A share link is data someone else may have written, so it is treated that way.
 
-The live site counts page views with Vercel Web Analytics, which sets no cookies. The address is cut at the `#` before it is sent, so a portfolio's content never reaches the analytics. The builder's preview frame, downloaded files and copies hosted elsewhere are not counted.
+**Short links.** `api/link.js` checks that the code really is a portfolio, then saves it in a private Vercel Blob store under an id made from the code itself (the first 10 characters of its SHA-256). The same portfolio always gets the same link and is stored once; a changed portfolio gets a new one. `/s/<id>` is cached by Vercel's network, because its content can never change. If saving fails, the builder copies the long link instead. On the free plan Blob allows 2,000 saves and 10,000 uncached reads a month; past that, short links pause until the next month and the long ones keep working.
+
+The live site counts page views with Vercel Web Analytics, which sets no cookies. The address is cut at the `#` before it is sent, and every short link is counted as `/s`, so a portfolio's content never reaches the analytics. The builder's preview frame, downloaded files and copies hosted elsewhere are not counted.
 
 ## Run it
 
@@ -58,10 +64,12 @@ Any static server works:
 python3 -m http.server 8000
 ```
 
+There, Copy share link gives the long link, because the short-link functions need Vercel. `npx vercel dev` runs them too, once the project is linked to a Blob store.
+
 ## Limits
 
-- A share link cannot be edited after it is made. Change something, copy a new link.
+- A share link cannot be edited after it is made. Change something, copy a new link. A short link cannot be deleted from the builder yet.
 - Project pictures are links to images hosted elsewhere; nothing is uploaded.
 - Very long portfolios make very long links, and a dense QR code that needs to be printed about 6 cm wide. The download does not have that problem.
-- A portfolio shared as a link shows the same general preview picture in chats, because its content sits after the `#`, which chat apps do not read.
+- A short link shows the person's name and line in chat previews. A long link shows a general preview, because its content sits after the `#`, which chat apps do not read.
 - The 3D scene needs WebGL. Without it the page still works, without the scene.

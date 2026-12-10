@@ -1,0 +1,7 @@
+{
+  "name": "folio3d",
+  "private": true,
+  "type": "module",
+  "description": "The site is static; api/ holds two small functions for short links.",
+  "dependencies": { "@vercel/blob": "^2.9.0" }
+}

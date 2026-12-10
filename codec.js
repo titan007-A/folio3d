@@ -1,5 +1,5 @@
 // A portfolio travels inside the link itself: JSON, deflated, base64url, after the #.
-// Nothing is stored on a server.
+// A short link (/s/<id>) stores this same code on the server; see api/link.js.
 const toB64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
