@@ -2,7 +2,13 @@
 // and is sent only to api.groq.com. There is no server of ours in between.
 import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, cleanTheme } from "./site.js";
 
-const MODEL = "llama-3.3-70b-versatile";
+// Groq retires models every few months, and then a request for that name fails (404). So keep a list
+// of its production models in order of preference, move on when one is gone, and as a last resort
+// ask Groq which models the key can use. https://console.groq.com/docs/deprecations
+const MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+const NOT_CHAT = /whisper|tts|orpheus|playai|guard|compound|distil/i;
+const API = "https://api.groq.com/openai/v1";
+let working = null;                       // the model that answered last time, tried first next time
 const LIMITS = { name: 60, role: 60, location: 40, tagline: 140, about: 900, skills: 300, marquee: 200, email: 80 };
 const ITEMS = { stats: { value: 10, label: 40 }, projects: { title: 60, desc: 220, url: 200, image: 300, tags: 80 }, experience: { title: 60, place: 60, when: 40, desc: 260 }, links: { label: 24, url: 200 } };
 
@@ -26,15 +32,46 @@ Rules:
 - If the request is about the look, change the theme and leave the content alone. If it is a resume or a description of the person, fill the content, and pick a theme only if the current one is the default.
 - Be bold with the theme: choose colours with character and options that fit the person's field.`;
 
-async function ask(key, messages) {
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, messages, temperature: 0.7, response_format: { type: "json_object" } }),
+async function call(key, model, messages) {
+  const body = { model, messages, temperature: 0.7, response_format: { type: "json_object" } };
+  // GPT-OSS thinks before it answers: keep that short, and out of the answer so the answer stays plain JSON.
+  if (model.startsWith("openai/gpt-oss")) Object.assign(body, { reasoning_effort: "low", reasoning_format: "hidden" });
+  const res = await fetch(`${API}/chat/completions`, {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  if (res.status === 401) throw new Error("Groq did not accept that key.");
-  if (res.status === 429) throw new Error("Groq's free limit was reached. Wait a minute and try again.");
-  if (!res.ok) throw new Error(`Groq answered with an error (${res.status}).`);
-  return JSON.parse((await res.json()).choices[0].message.content);
+  return { status: res.status, json: await res.json().catch(() => ({})) };
+}
+
+// The chat models this key can use right now, as Groq lists them.
+async function listed(key) {
+  const res = await fetch(`${API}/models`, { headers: { Authorization: `Bearer ${key}` } }).catch(() => null);
+  if (!res?.ok) return [];
+  const { data = [] } = await res.json().catch(() => ({}));
+  return data.filter((m) => m.active !== false && !NOT_CHAT.test(m.id)).map((m) => m.id);
+}
+
+const retired = (status, error = {}) => status === 404 || /model_not_found|decommissioned|does not exist/i.test(`${error.code} ${error.message}`);
+
+async function ask(key, messages) {
+  const tried = new Set();
+  let queue = [working, ...MODELS].filter(Boolean), askedGroq = false;
+  for (;;) {
+    const model = queue.find((m) => !tried.has(m));
+    if (!model) {
+      if (askedGroq) throw new Error("Groq has no model this page can use right now. Please try again later.");
+      askedGroq = true; queue = await listed(key); continue;
+    }
+    tried.add(model);
+    let { status, json } = await call(key, model, messages);
+    if (status === 400 && json.error?.code === "json_validate_failed") ({ status, json } = await call(key, model, messages)); // it wrote broken JSON: one more try
+    if (status === 401) throw new Error("Groq did not accept that key.");
+    if (status === 429) throw new Error("Groq's free limit was reached. Wait a minute and try again.");
+    if (retired(status, json.error)) continue;
+    if (status < 200 || status >= 300) throw new Error(`Groq answered with an error (${status})${json.error?.message ? `: ${String(json.error.message).slice(0, 160)}` : "."}`);
+    working = model;
+    try { return JSON.parse(json.choices[0].message.content); }
+    catch { throw new Error("The AI's answer came back incomplete. Please try again."); }
+  }
 }
 
 // Contrast ratio between two hex colours, as WCAG defines it.
