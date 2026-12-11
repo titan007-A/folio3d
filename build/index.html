@@ -3,105 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Folio3D: build a 3D portfolio your way</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="description" content="Pick the colours, fonts, 3D scene, animations and cursor. Watch your portfolio change as you go, then share it as a link or download one HTML file. Free, no account.">
+<title>Folio3D builder: make your 3D portfolio</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="description" content="The Folio3D builder. Add your work, choose a look, a 3D scene and the motion, and watch the page change as you go. Free, no sign-up.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folio3D">
-<meta property="og:url" content="https://folio3d-three.vercel.app/">
-<meta property="og:title" content="Folio3D: make a 3D portfolio in minutes">
-<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no signup.">
+<meta property="og:url" content="https://folio3d-three.vercel.app/build">
+<meta property="og:title" content="Folio3D builder: make a 3D portfolio in minutes">
+<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no sign-up.">
 <meta property="og:image" content="https://folio3d-three.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Three 3D portfolios made with Folio3D, each in a different style">
 <meta name="twitter:card" content="summary_large_image">
-<script src="insights.js"></script>
+<script src="../insights.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="builder.css">
+<link rel="stylesheet" href="../builder.css">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
 </head>
 <body>
-<aside id="panel">
-  <header>
-    <div class="brand"><h1>Folio<span>3D</span></h1><button id="dice" title="Random look">🎲 Surprise me</button></div>
-    <nav id="tabs" role="tablist">
-      <button role="tab" data-tab="ai" aria-selected="false">✨ AI</button>
-      <button role="tab" data-tab="content" aria-selected="true">Content</button>
-      <button role="tab" data-tab="style" aria-selected="false">Style</button>
-      <button role="tab" data-tab="three" aria-selected="false">3D</button>
-      <button role="tab" data-tab="motion" aria-selected="false">Motion</button>
-    </nav>
-  </header>
+<header id="bar">
+  <a class="logo" href="../" title="Folio3D home"><img src="../favicon.svg" alt="" width="26" height="26"><b>Folio<span>3D</span></b></a>
+  <span id="saved" class="saved" role="status"></span>
+  <div class="bar-end">
+    <button id="dice" type="button" title="Roll a random look"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg><span>Surprise me</span></button>
+    <button type="button" class="primary" data-go="publish">Publish</button>
+  </div>
+</header>
 
+<nav id="tabs" role="tablist" aria-label="Steps">
+  <button role="tab" id="tab-start" data-tab="start" aria-selected="false" aria-controls="p-start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M5 4h12l-2.5 4L17 12H5"/></svg><span>Start</span></button>
+  <button role="tab" id="tab-content" data-tab="content" aria-selected="false" aria-controls="content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Content</span></button>
+  <button role="tab" id="tab-style" data-tab="style" aria-selected="false" aria-controls="p-style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.3-2.3-.8-1.3.1-2.7 1.7-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg><span>Look</span></button>
+  <button role="tab" id="tab-three" data-tab="three" aria-selected="false" aria-controls="p-three"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>3D</span></button>
+  <button role="tab" id="tab-motion" data-tab="motion" aria-selected="false" aria-controls="p-motion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-7 6-7 9 0s6 7 9 0"/></svg><span>Motion</span></button>
+  <button role="tab" id="tab-extras" data-tab="extras" aria-selected="false" aria-controls="p-extras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg><span>Extras</span></button>
+  <button role="tab" id="tab-ai" data-tab="ai" aria-selected="false" aria-controls="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v10H9l-4 4zM9 10h6M9 13h3"/></svg><span>AI</span></button>
+  <button role="tab" id="tab-publish" data-tab="publish" aria-selected="false" aria-controls="p-publish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Publish</span></button>
+</nav>
+
+<aside id="panel">
   <div id="panels">
-    <form id="content" class="tab" autocomplete="off">
-      <fieldset><legend>You</legend>
+    <section class="tab" id="p-start" data-panel="start" role="tabpanel" aria-labelledby="tab-start">
+      <header class="ph"><h2>How do you want to start?</h2><p>The preview shows an example person. Pick a way in. You can mix them, and change everything later.</p></header>
+      <button type="button" class="way" data-way="form"><i>1</i><b>Type it in</b><span>A short form: who you are, your projects, where to reach you.</span></button>
+      <button type="button" class="way" data-way="ai"><i>2</i><b>Hand over your resume</b><span>AI reads a PDF or pasted text and fills in the page. It runs on your own free Groq key.</span></button>
+      <button type="button" class="way" data-way="github"><i>3</i><b>Import from GitHub</b><span>Type a username and your public projects are added.</span></button>
+      <button type="button" class="way" data-way="look"><i>4</i><b>Play with the look first</b><span>Try the six ready-made looks on the example, then add your details.</span></button>
+      <div class="minor"><button id="example" type="button" class="text">Load the example again</button><button id="reset" type="button" class="text">Clear everything</button></div>
+    </section>
+
+    <form id="content" class="tab" data-panel="content" role="tabpanel" aria-labelledby="tab-content" autocomplete="off" hidden>
+      <header class="ph"><h2>Content</h2><p>What the page says. Empty parts are left out.</p></header>
+      <div class="jump" id="jump"></div>
+      <fieldset data-name="You"><legend>You</legend>
         <label>Name <input name="name" maxlength="60" placeholder="Your full name"></label>
-        <label>What you do <input name="role" maxlength="60" placeholder="Frontend developer"></label>
-        <label>Where <input name="location" maxlength="40" placeholder="City, country"></label>
-        <label>One line about you <input name="tagline" maxlength="140"></label>
-        <label>About <textarea name="about" rows="5" maxlength="900"></textarea></label>
-        <label>Skills <small>commas</small><input name="skills" maxlength="300"></label>
+        <div class="two even"><label>What you do <input name="role" maxlength="60" placeholder="Frontend developer"></label>
+        <label>Where <input name="location" maxlength="40" placeholder="City, country"></label></div>
+        <label>One line about you <input name="tagline" maxlength="140" placeholder="What you make, and for whom"></label>
+        <label>About <textarea name="about" rows="5" maxlength="900" placeholder="A few sentences. Write like you talk."></textarea></label>
+        <label>Skills <small>commas</small><input name="skills" maxlength="300" placeholder="React, Figma, Python"></label>
         <label>Moving strip of words <small>commas</small><input name="marquee" maxlength="200" placeholder="Design, Code, Motion"></label>
       </fieldset>
-      <fieldset><legend>Numbers</legend><div id="stats"></div><button type="button" class="add" data-add="stats">+ Add a number</button></fieldset>
-      <fieldset><legend>Projects</legend>
+      <fieldset data-name="Numbers"><legend>Numbers</legend><div id="stats" class="list" data-empty="No numbers yet. Add one or two you are proud of: projects shipped, years, users."></div><button type="button" class="add" data-add="stats">+ Add a number</button></fieldset>
+      <fieldset data-name="Projects"><legend>Projects</legend>
         <div class="gh"><input id="gh-user" maxlength="80" placeholder="GitHub username" aria-label="GitHub username" autocomplete="off"><button type="button" id="gh-go">Import from GitHub</button></div>
         <p id="gh-note" class="note"></p>
-        <div id="projects"></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
-      <fieldset><legend>Experience</legend><div id="experience"></div><button type="button" class="add" data-add="experience">+ Add a role</button></fieldset>
-      <fieldset><legend>Education</legend><div id="education"></div><button type="button" class="add" data-add="education">+ Add a school or course</button></fieldset>
-      <fieldset><legend>Achievements</legend><p class="hint">Awards, certificates, hackathons, ranks.</p><div id="achievements"></div><button type="button" class="add" data-add="achievements">+ Add an achievement</button></fieldset>
-      <fieldset><legend>Contact</legend>
+        <div id="projects" class="list" data-empty="No projects yet. Add one below, or import them from GitHub above."></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
+      <fieldset data-name="Experience"><legend>Experience</legend><div id="experience" class="list" data-empty="No roles yet. Internships and freelance work count."></div><button type="button" class="add" data-add="experience">+ Add a role</button></fieldset>
+      <fieldset data-name="Education"><legend>Education</legend><div id="education" class="list" data-empty="No schools or courses yet."></div><button type="button" class="add" data-add="education">+ Add a school or course</button></fieldset>
+      <fieldset data-name="Achievements"><legend>Achievements</legend><div id="achievements" class="list" data-empty="Nothing here yet. Awards, certificates, hackathons, ranks."></div><button type="button" class="add" data-add="achievements">+ Add an achievement</button></fieldset>
+      <fieldset data-name="Contact"><legend>Contact</legend>
         <label>Email <input name="email" type="email" maxlength="80" placeholder="you@example.com"></label>
-        <div id="links"></div><button type="button" class="add" data-add="links">+ Add a link</button>
+        <div id="links" class="list" data-empty="No links yet. GitHub, LinkedIn, Instagram, your shop."></div><button type="button" class="add" data-add="links">+ Add a link</button>
       </fieldset>
-      <fieldset><legend>Sections</legend><p class="hint">Reorder or hide. Empty sections never show.</p><ul id="order"></ul></fieldset>
+      <fieldset data-name="Order"><legend>Section order</legend><p class="hint">Move sections up or down, or hide them. Empty sections never show.</p><ul id="order"></ul></fieldset>
+      <button type="button" class="next" data-go="style">Next: choose a look</button>
     </form>
-    <form id="ai" class="tab" hidden autocomplete="off">
-      <div class="group">Let AI build it</div>
-      <p class="hint">Paste your resume or write a few lines about yourself, and it fills in the whole portfolio. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p>
-      <label class="file">📄 Read my resume (PDF) <input id="ai-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
-      <p class="hint">On LinkedIn? Open your profile, press More, then Save to PDF, and upload that file here.</p>
-      <label>What should it do? <textarea id="ai-text" rows="7" maxlength="12000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
-      <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
-      <button id="ai-review" class="wide" type="button">Review my portfolio</button>
-      <p id="ai-note" class="note"></p>
-      <ul id="ai-log"></ul>
-      <div class="group">Your key</div>
-      <label>Groq API key <input id="ai-key" type="password" placeholder="gsk_…" autocomplete="off"></label>
-      <p class="hint">The AI runs on your own free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is saved only in this browser and sent only to Groq. What you type above goes to Groq to be read by the model; leave out anything private. It only uses facts you give it, but read what it writes before you share it.</p>
-      <button type="button" id="ai-undo" class="text" hidden>Undo the last AI change</button>
-    </form>
-    <div id="style" class="tab" hidden></div>
-    <div id="three" class="tab" hidden></div>
-    <div id="motion" class="tab" hidden></div>
-  </div>
 
-  <footer>
-    <button id="share" class="primary">Copy share link</button>
-    <button id="deploy" class="vercel"><span aria-hidden="true">▲</span> Deploy on Vercel</button>
-    <details id="more" class="more">
-      <summary>More</summary>
-      <div class="menu">
-        <button id="download" type="button">Download HTML</button>
-        <button id="qr" type="button">QR code</button>
-        <button id="card" type="button">Visiting card</button>
-        <button id="resume" type="button">Resume (PDF)</button>
+    <section class="tab" data-panel="style" id="p-style" role="tabpanel" aria-labelledby="tab-style" hidden>
+      <header class="ph"><h2>Look</h2><p>Start from a ready-made look, then change any part of it.</p></header>
+      <div id="style"></div>
+      <button type="button" class="next" data-go="three">Next: the 3D scene</button>
+    </section>
+    <section class="tab" data-panel="three" id="p-three" role="tabpanel" aria-labelledby="tab-three" hidden>
+      <header class="ph"><h2>3D scene</h2><p>What floats behind the page and how it behaves.</p></header>
+      <div id="three"></div>
+      <button type="button" class="next" data-go="motion">Next: motion</button>
+    </section>
+    <section class="tab" data-panel="motion" id="p-motion" role="tabpanel" aria-labelledby="tab-motion" hidden>
+      <header class="ph"><h2>Motion</h2><p>How the name arrives, how sections appear, what the pointer does.</p></header>
+      <div id="motion"></div>
+      <button type="button" class="next" data-go="extras">Next: extras</button>
+    </section>
+    <section class="tab" data-panel="extras" id="p-extras" role="tabpanel" aria-labelledby="tab-extras" hidden>
+      <header class="ph"><h2>Extras</h2><p>Optional parts for visitors to play with. Both are off until you switch them on.</p></header>
+      <div id="extras"></div>
+      <button type="button" class="next" data-go="publish">Next: publish</button>
+    </section>
+
+    <form id="ai" class="tab" data-panel="ai" role="tabpanel" aria-labelledby="tab-ai" hidden autocomplete="off">
+      <header class="ph"><h2>Let AI build it</h2><p>Give it your resume or a few lines about yourself and it fills in the page. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p></header>
+      <div class="grp">
+        <label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg> Read my resume (PDF or text) <input id="ai-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
+        <p class="hint">On LinkedIn? Open your profile, press More, then Save to PDF, and upload that file here.</p>
+        <label>What should it do? <textarea id="ai-text" rows="7" maxlength="12000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
+        <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
+        <button id="ai-review" class="wide" type="button">Review my portfolio</button>
+        <p id="ai-note" class="note"></p>
+        <button type="button" id="ai-undo" class="text" hidden>Undo the last AI change</button>
+        <ul id="ai-log"></ul>
       </div>
-    </details>
-    <div class="minor"><button id="example" class="text">Load the example</button><button id="reset" class="text">Start over</button></div>
-    <p id="note" class="note"></p>
-    <p class="fine">To keep the share link short, Folio3D saves a copy of the portfolio when you copy it, so anyone with the link can see it. Each change gives a new link. The HTML download stays on your computer and can be hosted anywhere.</p>
-  </footer>
+      <div class="grp"><h3>Your key</h3>
+        <label>Groq API key <input id="ai-key" type="password" placeholder="gsk_…" autocomplete="off"></label>
+        <p class="hint">The AI runs on your own free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is saved only in this browser and sent only to Groq. What you type above goes to Groq to be read by the model; leave out anything private. It only uses facts you give it, but read what it writes before you share it.</p>
+      </div>
+    </form>
+
+    <section class="tab" data-panel="publish" id="p-publish" role="tabpanel" aria-labelledby="tab-publish" hidden>
+      <header class="ph"><h2>Publish</h2><p>Every way out is free. Pick one, or use them all.</p></header>
+      <div class="out main"><h3>A link to share</h3><p>A short link anyone can open. It is copied for you.</p><button id="share" type="button" class="primary">Copy share link</button></div>
+      <div class="out"><h3>Your own address</h3><p>Something like your-name-portfolio.vercel.app, through your GitHub account. You can add a domain later.</p><button id="deploy" type="button" class="vercel"><span aria-hidden="true">▲</span> Deploy on Vercel</button></div>
+      <div class="out"><h3>One HTML file</h3><p>The whole portfolio in a single file. Host it anywhere.</p><button id="download" type="button">Download HTML</button></div>
+      <div class="out"><h3>For paper and job sites</h3><p>From the same details, nothing to retype.</p>
+        <div class="trio"><button id="qr" type="button">QR code</button><button id="card" type="button">Visiting card</button><button id="resume" type="button">Resume (PDF)</button></div></div>
+      <p class="fine">To keep the share link short, Folio3D saves a copy of the portfolio when you copy it, so anyone with the link can see it. Each change gives a new link. The HTML download stays on your computer and can be hosted anywhere.</p>
+    </section>
+  </div>
+  <p id="note" class="note" role="status"></p>
 </aside>
 
-<main>
-  <iframe id="preview" src="p.html" title="Preview of your portfolio"></iframe>
-  <button id="toggle" class="primary">Preview</button>
+<main id="stage">
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Preview size">
+      <button type="button" id="dev-desktop" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Desktop</span></button>
+      <button type="button" id="dev-phone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg><span>Phone</span></button>
+    </div>
+    <span class="live"><i></i>Live preview</span>
+    <button type="button" id="replay" class="ghost" title="Play the entrance again">Replay</button>
+    <button type="button" id="open" class="ghost" title="Open the page in a new tab">Open in a tab</button>
+  </div>
+  <div id="device" class="device">
+    <iframe id="preview" src="../p.html" title="Preview of your portfolio"></iframe>
+  </div>
 </main>
+<button id="toggle" type="button" class="primary">Preview</button>
 
 <dialog id="qr-box" aria-labelledby="qr-title">
   <h2 id="qr-title">Your portfolio as a QR code</h2>
@@ -130,6 +177,7 @@
   <div class="row"><a id="deploy-go" class="button primary" target="_blank" rel="noopener">Open Vercel</a><button type="button" id="deploy-close">Close</button></div>
 </dialog>
 
+
 <template id="t-projects"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
   <label>Title <input data-k="title" maxlength="60"></label>
   <label>What it is <textarea data-k="desc" rows="2" maxlength="220"></textarea></label>
@@ -151,6 +199,6 @@
   <label>Number <input data-k="value" maxlength="10" placeholder="40+"></label><label>Label <input data-k="label" maxlength="40" placeholder="projects shipped"></label></div></template>
 <template id="t-links"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
   <label>Label <input data-k="label" maxlength="24" placeholder="GitHub"></label><label>Link <input data-k="url" maxlength="200" placeholder="https://github.com/you"></label></div></template>
-<script type="module" src="builder.js"></script>
+<script type="module" src="../builder.js"></script>
 </body>
 </html>
