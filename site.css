@@ -57,6 +57,7 @@ h1.fx-rise .l { transform:translateY(115%); animation:rise .9s cubic-bezier(.2,.
 @keyframes rise { to { transform:none; } }
 h1.fx-drop .l { opacity:0; transform:translateY(-90%) rotate(12deg); animation:drop .8s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(var(--i) * 55ms + 150ms); }
 @keyframes drop { to { opacity:1; transform:none; } }
+h1.fx-rise .l.done, h1.fx-drop .l.done { animation:none; transform:none; opacity:1; }
 /* A colour wave through the letters. (A gradient clipped to the whole heading's text does not reach
    the letters, because each one is its own layer so it can hop, and the name came out invisible.) */
 h1.fx-flow .l { color:var(--accent); animation:flow 4s ease-in-out infinite; animation-delay:calc(var(--i) * -140ms); }

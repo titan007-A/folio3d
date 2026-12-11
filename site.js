@@ -392,7 +392,11 @@ function interactions(root, t, off) {
   // letters hop when touched; the intro animation is switched off once it has played so a hop cannot replay it
   const h1 = root.querySelector("h1"), letters = [...root.querySelectorAll("h1 .l")];
   if (t.headfx === "type") letters.forEach((l, i) => setTimeout(() => l.classList.add("on"), 250 + i * 70));
-  for (const l of letters) off(on(l, "pointerenter", () => { l.classList.add("hop"); setTimeout(() => l.classList.remove("hop"), 560); }));
+  for (const l of letters) {
+    off(on(l, "animationend", (e) => { if (e.animationName === "rise" || e.animationName === "drop") l.classList.add("done"); }));
+    // a letter touched before its intro ends takes its place with the hop instead
+    off(on(l, "pointerenter", () => { l.classList.add("hop", "done"); setTimeout(() => l.classList.remove("hop"), 560); }));
+  }
 
   // numbers count up the first time they are seen
   const count = (node) => {
