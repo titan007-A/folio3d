@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio3D: build a 3D portfolio site, free</title>
+<script>
+// The builder used to live at this address. A link that carries anything for it (a query or a # that
+// is not one of this page's own sections) goes on to /build with all of it. A plain ?ref=... only says
+// where the visitor came from, so it stays here.
+(() => {
+  const q = new URLSearchParams(location.search); q.delete("ref");
+  const own = ["", "top", "examples", "start", "get", "extras", "plain"];
+  if ([...q].length || !own.includes(location.hash.slice(1))) location.replace("build" + location.search + location.hash);
+})();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="description" content="Folio3D turns your details into a portfolio website with a live 3D scene. Fill a form, hand over your resume or import from GitHub. Share a link, download one HTML file or deploy it. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folio3D">
+<meta property="og:url" content="https://folio3d-three.vercel.app/">
+<meta property="og:title" content="Folio3D: make a 3D portfolio in minutes">
+<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no sign-up.">
+<meta property="og:image" content="https://folio3d-three.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Three 3D portfolios made with Folio3D, each in a different style">
+<meta name="twitter:card" content="summary_large_image">
+<script src="insights.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body id="top">
+<header class="nav">
+  <a class="logo" href="./" aria-label="Folio3D"><img src="favicon.svg" alt="" width="30" height="30"><b>Folio<span>3D</span></b></a>
+  <nav aria-label="On this page">
+    <a href="#examples">Examples</a><a href="#start">How to start</a><a href="#get">What you get</a>
+    <a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <a class="cta small" data-build href="build">Start building</a>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow"><i></i>Free. No sign-up.</p>
+    <h1>Build a portfolio <em>that moves.</em></h1>
+    <p class="lede">Folio3D turns your details into a website with a live 3D scene, in your colours and your fonts. Type it in, hand over your resume, or import your projects from GitHub.</p>
+    <div class="hero-go">
+      <a class="cta" data-build href="build">Start building <span aria-hidden="true">→</span></a>
+      <span class="aside">Takes about five minutes.<br>Nothing to install.</span>
+    </div>
+  </div>
+  <div class="hero-show">
+    <div class="sticker" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#ring">THIS ONE IS LIVE · GO ON, TOUCH IT · </textPath></text></svg><b>↙</b></div>
+    <div class="browser">
+      <div class="chrome"><i></i><i></i><i></i><span>maya-portfolio.vercel.app</span></div>
+      <div class="frame" id="hero-frame" data-w="1280" data-h="760" data-mw="390" data-mh="620"><p class="wait">Loading the live page…</p></div>
+    </div>
+    <div class="looks" id="looks" role="group" aria-label="Change the look of the example"><span>Same person, six looks:</span></div>
+  </div>
+</section>
+
+<div class="strip" aria-hidden="true"><div>
+  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
+  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
+</div></div>
+
+<section class="dark" id="examples">
+  <div class="wrap">
+    <p class="eyebrow">Examples</p>
+    <h2>Real pages, <em>not screenshots.</em></h2>
+    <p class="sub">Each of these is a running Folio3D page for a made-up person. Scroll inside them, click around, then start from the look you like.</p>
+    <div class="phones" id="phones"></div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <p class="eyebrow">How to start</p>
+    <h2>Three ways in. <em>Pick the lazy one.</em></h2>
+    <div class="ways">
+      <a class="way" data-build href="build?start=form"><i>1</i><h3>Type it in</h3><p>A short form: who you are, your projects, where to reach you. The page changes while you type.</p><b>Open the form →</b></a>
+      <a class="way" data-build href="build?start=ai"><i>2</i><h3>Hand over your resume</h3><p>Upload a PDF or paste the text and AI fills in the whole page. It runs on your own free Groq key, which stays in your browser.</p><b>Use my resume →</b></a>
+      <a class="way" data-build href="build?start=github"><i>3</i><h3>Import from GitHub</h3><p>Type your username. Your public projects arrive with their descriptions, links and languages.</p><b>Import my projects →</b></a>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="get">
+  <div class="wrap">
+    <p class="eyebrow">What you get</p>
+    <h2>One set of details. <em>Six things to send.</em></h2>
+    <div class="bento">
+      <article class="b-link"><h3>A link to share</h3><p>Short enough for a chat or a bio.</p><div class="pill"><span>folio3d-three.vercel.app/s/k7Qx2aB9c1</span><b>Copied</b></div></article>
+      <article class="b-file"><h3>One HTML file</h3><p>The whole site in a single file. Host it anywhere you like.</p><div class="file"><i></i><span>your-name.html</span></div></article>
+      <article class="b-deploy"><h3>Deploy on Vercel</h3><p>Your own address, through your GitHub account. Add a domain later.</p><div class="pill black"><span>▲ your-name-portfolio.vercel.app</span></div></article>
+      <article class="b-bio"><h3>Link-in-bio mode</h3><p>One switch turns the portfolio into a short page of big link buttons, for Instagram or YouTube.</p><div class="bio" aria-hidden="true"><i></i><b></b><b></b><b></b></div></article>
+      <article class="b-card"><h3>Visiting card with QR</h3><p>A print-ready card, 3.5 × 2 inches, with a code that opens your page.</p><div class="vcard" aria-hidden="true"><div><b>Your Name</b><span>What you do</span><u></u></div><div id="qr"></div></div></article>
+      <article class="b-resume"><h3>Resume as PDF</h3><p>A plain one-column resume from the same details, as real text job sites can read.</p><div class="paper" aria-hidden="true"><b></b><i></i><i></i><i></i><b></b><i></i><i></i></div></article>
+    </div>
+  </div>
+</section>
+
+<section id="extras">
+  <div class="wrap">
+    <p class="eyebrow">New, and optional</p>
+    <h2>Two parts visitors <em>can play with.</em></h2>
+    <div class="duo">
+      <article>
+        <div class="demo toss" aria-hidden="true"><span>T</span><span>H</span><span>R</span><span>O</span><span>W</span></div>
+        <h3>A name you can throw</h3>
+        <p>Every letter of your name can be picked up, thrown across the screen and left in a heap. One button puts it back. It works with a finger, and holds still for people who ask for less motion.</p>
+        <p class="try">Try it on Maya's name at <a href="#top">the top of this page</a>.</p>
+      </article>
+      <article>
+        <div class="demo"><button type="button" class="flip" id="flip" aria-label="Turn the card over"><span class="f">MF<b>Maya Fernandes</b><small>Creative developer</small></span><span class="k"><small>Email</small>maya@example.com<small>GitHub</small>github.com/maya</span></button></div>
+        <h3>A card they can pocket</h3>
+        <p>A 3D visiting card on your page that leans towards the pointer and turns over. Visitors can save you as a contact on their phone, or pass your page on.</p>
+        <p class="try">Press the card to turn it over.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="plain">
+  <div class="wrap narrow">
+    <p class="eyebrow">In plain words</p>
+    <h2>What it costs, <em>what it keeps.</em></h2>
+    <dl class="facts">
+      <div><dt>Price</dt><dd>Free. There is no account and no sign-up.</dd></div>
+      <div><dt>Your details</dt><dd>They stay in your browser while you build. When you copy a share link, a copy is saved so the link can be short, and anyone with the link can see it. The HTML download never leaves your computer.</dd></div>
+      <div><dt>The AI</dt><dd>Optional. It runs on your own free Groq key, and what you give it goes to Groq, not to us.</dd></div>
+      <div><dt>Tracking</dt><dd>Page views are counted without cookies. What is in your portfolio is never part of that.</dd></div>
+      <div><dt>Limits</dt><dd>A share link cannot be edited: change something, copy a new link. Pictures are links to images hosted elsewhere. The 3D scene needs WebGL; without it the page still works.</dd></div>
+      <div><dt>The code</dt><dd>On GitHub, at <a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">titan007-A/folio3d</a>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="finale">
+  <div class="wrap">
+    <h2>Your page is five minutes away.</h2>
+    <a class="cta big" data-build href="build">Start building <span aria-hidden="true">→</span></a>
+    <p>Free, no sign-up. Today it builds portfolios. More kinds of sites are planned.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <a class="logo" href="./"><img src="favicon.svg" alt="" width="24" height="24"><b>Folio<span>3D</span></b></a>
+  <span><a data-build href="build">Builder</a><a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">Code on GitHub</a></span>
+</footer>
+<script type="module" src="landing.js"></script>
+</body>
+</html>
