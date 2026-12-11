@@ -104,7 +104,7 @@ addEventListener("message", (e) => {
 
 // ---------- hero: one person, six looks ----------
 const names = Object.keys(VIBES);
-let current = Math.max(0, names.indexOf("Editorial")), cycle = 0;   // the quiet look first, then the others take turns
+let current = Math.max(0, names.indexOf("Pop")), cycle = 0;   // a bright look first, to sit with the blue hero; then the others take turns
 const hero = live($("hero-frame"), () => withLook({ ...MAYA, theme: { playName: true } }, names[current]));
 const chips = names.map((name, i) => h("button", { type: "button", textContent: name, onclick: () => { clearInterval(cycle); pick(i); } }));
 function pick(i) {
