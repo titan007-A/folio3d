@@ -29,7 +29,7 @@
 <script src="insights.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="landing.css">
 </head>
 <body id="top">
@@ -54,7 +54,7 @@
     </div>
   </div>
   <div class="hero-show">
-    <div class="sticker" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#ring">THIS ONE IS LIVE · GO ON, TOUCH IT · </textPath></text></svg><b>↙</b></div>
+    <div class="sticker" aria-hidden="true"><i></i>Live page. Touch it.</div>
     <div class="browser">
       <div class="chrome"><i></i><i></i><i></i><span>maya-portfolio.vercel.app</span></div>
       <div class="frame" id="hero-frame" data-w="1280" data-h="760" data-mw="390" data-mh="620"><p class="wait">Loading the live page…</p></div>
@@ -63,10 +63,10 @@
   </div>
 </section>
 
-<div class="strip" aria-hidden="true"><div>
-  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
-  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
-</div></div>
+<div class="strip"><div class="wrap"><dl>
+  <div><dt>12</dt><dd>colour sets</dd></div><div><dt>28</dt><dd>heading fonts</dd></div><div><dt>7</dt><dd>3D scenes</dd></div>
+  <div><dt>6</dt><dd>ready-made looks</dd></div><div><dt>0</dt><dd>accounts needed</dd></div>
+</dl></div></div>
 
 <section class="dark" id="examples">
   <div class="wrap">
@@ -82,9 +82,9 @@
     <p class="eyebrow">How to start</p>
     <h2>Three ways in. <em>Pick the lazy one.</em></h2>
     <div class="ways">
-      <a class="way" data-build href="build?start=form"><i>1</i><h3>Type it in</h3><p>A short form: who you are, your projects, where to reach you. The page changes while you type.</p><b>Open the form →</b></a>
-      <a class="way" data-build href="build?start=ai"><i>2</i><h3>Hand over your resume</h3><p>Upload a PDF or paste the text and AI fills in the whole page. It runs on your own free Groq key, which stays in your browser.</p><b>Use my resume →</b></a>
-      <a class="way" data-build href="build?start=github"><i>3</i><h3>Import from GitHub</h3><p>Type your username. Your public projects arrive with their descriptions, links and languages.</p><b>Import my projects →</b></a>
+      <a class="way" data-build href="build?start=form"><i>01</i><h3>Type it in</h3><p>A short form: who you are, your projects, where to reach you. The page changes while you type.</p><b>Open the form →</b></a>
+      <a class="way" data-build href="build?start=ai"><i>02</i><h3>Hand over your resume</h3><p>Upload a PDF or paste the text and AI fills in the whole page. It runs on your own free Groq key, which stays in your browser.</p><b>Use my resume →</b></a>
+      <a class="way" data-build href="build?start=github"><i>03</i><h3>Import from GitHub</h3><p>Type your username. Your public projects arrive with their descriptions, links and languages.</p><b>Import my projects →</b></a>
     </div>
   </div>
 </section>
@@ -142,7 +142,7 @@
 
 <section class="finale">
   <div class="wrap">
-    <h2>Your page is five minutes away.</h2>
+    <h2>Your page is <em>five minutes away.</em></h2>
     <a class="cta big" data-build href="build">Start building <span aria-hidden="true">→</span></a>
     <p>Free, no sign-up. Today it builds portfolios. More kinds of sites are planned.</p>
   </div>

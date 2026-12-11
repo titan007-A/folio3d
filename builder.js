@@ -302,7 +302,7 @@ const CARD_KEY = "folio3d-card";
 async function drawCard() {
   const data = read(), t = theme, link = $("card-link").value.trim(), phone = $("card-phone").value.trim();
   localStorage.setItem(CARD_KEY, JSON.stringify({ link, phone }));
-  await Promise.all(['800 60px Syne', '500 28px "DM Sans"', '400 26px "DM Sans"'].map((f) => document.fonts.load(f).catch(() => {})));
+  await Promise.all(['700 60px Geist', '500 28px Geist', '400 26px Geist'].map((f) => document.fonts.load(f).catch(() => {})));
   const c = $("card-canvas"), x = c.getContext("2d"), W = c.width, H = c.height, left = 64, room = 520;
   x.fillStyle = t.bg; x.fillRect(0, 0, W, H);
   const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, t.accent); g.addColorStop(1, t.accent2);
@@ -313,12 +313,12 @@ async function drawCard() {
     x.globalAlpha = alpha; x.fillText(text, left, y, room); x.globalAlpha = 1;
   };
   x.fillStyle = t.ink;
-  write(data.name || "Your name", 800, 64, 30, "Syne", 170);
-  write([data.role, data.location].filter(Boolean).join("  ·  "), 500, 30, 20, '"DM Sans"', 222, 0.78);
+  write(data.name || "Your name", 700, 64, 30, "Geist", 170);
+  write([data.role, data.location].filter(Boolean).join("  ·  "), 500, 30, 20, "Geist", 222, 0.78);
   x.fillStyle = t.accent; x.fillRect(left, 262, 72, 6); x.fillStyle = t.ink;
   const shared = /\/p\.html#/.test(link);
   [data.email, phone, link && (shared ? "Scan the code to see my portfolio" : link.replace(/^https?:\/\//i, "").replace(/\/$/, ""))]
-    .filter(Boolean).forEach((line, i) => write(line, 400, 27, 18, '"DM Sans"', 330 + i * 46));
+    .filter(Boolean).forEach((line, i) => write(line, 400, 27, 18, "Geist", 330 + i * 46));
   let q = null;
   for (const ecc of ["M", "L"]) { if (q || !link) break; try { q = qrEncode(link, { ecc, border: 2 }); } catch {} }
   if (q) {

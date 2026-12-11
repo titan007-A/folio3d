@@ -104,7 +104,7 @@ addEventListener("message", (e) => {
 
 // ---------- hero: one person, six looks ----------
 const names = Object.keys(VIBES);
-let current = 0, cycle = 0;
+let current = Math.max(0, names.indexOf("Editorial")), cycle = 0;   // the quiet look first, then the others take turns
 const hero = live($("hero-frame"), () => withLook({ ...MAYA, theme: { playName: true } }, names[current]));
 const chips = names.map((name, i) => h("button", { type: "button", textContent: name, onclick: () => { clearInterval(cycle); pick(i); } }));
 function pick(i) {
@@ -113,7 +113,7 @@ function pick(i) {
   send(hero);
 }
 $("looks").append(...chips);
-chips[0].setAttribute("aria-pressed", "true");
+chips[current].setAttribute("aria-pressed", "true");
 // The looks change on their own until the visitor touches the example or picks one.
 if (!calm) {
   cycle = setInterval(() => { if (!document.hidden && hero.ready && !hero.box.classList.contains("away")) pick((current + 1) % names.length); }, 7000);
