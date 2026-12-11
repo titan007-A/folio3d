@@ -169,6 +169,44 @@ figcaption a:hover { border-color:#fff; }
 .facts dt { font:500 .74rem var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--soft); padding-top:.25rem; } .facts dd { margin:0; color:var(--ink2); }
 .facts a { color:var(--accent); }
 
+/* custom work: a blue card like the hero, email and LinkedIn on the left, three made-to-order sites floating on the right */
+.custom { padding-top:clamp(3rem,7vw,5.5rem); }
+.hire { position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:clamp(1.5rem,4vw,4rem); align-items:center;
+  padding:clamp(1.8rem,5vw,4rem); border-radius:24px; color:#fff; background:var(--accent);
+  background-image:radial-gradient(34rem 22rem at 100% 0%,#ff6aab38,transparent 70%), radial-gradient(28rem 20rem at 0% 110%,#0c7f5733,transparent 70%);
+  box-shadow:inset 0 1px 0 #ffffff26, 0 2px 4px #0c0f3a14, 0 40px 80px -40px #1a22b0b0; }
+.hire::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;   /* faint grid, fading out to the left */
+  background:linear-gradient(#ffffff12 1px,transparent 1px) 0 0/44px 44px, linear-gradient(90deg,#ffffff12 1px,transparent 1px) 0 0/44px 44px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 25%,#000 85%); mask-image:linear-gradient(90deg,transparent 25%,#000 85%); }
+.hire .eyebrow { color:#d9dcff; }
+.hire .eyebrow i { background:#5df2a8; box-shadow:0 0 0 3px #5df2a833; animation:beat-g 2.2s ease-in-out infinite; }
+@keyframes beat-g { 50% { box-shadow:0 0 0 6px #5df2a822; } }
+.hire h2 { max-width:15ch; font-size:clamp(2.1rem,4.4vw,3.6rem); }
+.hire h2 em { color:var(--pinkSoft); }
+.hire .sub { color:#dfe2ff; margin:0 0 1.6rem; max-width:34rem; }
+.kinds { list-style:none; display:flex; flex-wrap:wrap; gap:.5rem; margin:0 0 2rem; padding:0; }
+.kinds li { font:500 .74rem/1 var(--mono); letter-spacing:.03em; padding:.5rem .7rem; border-radius:99px; background:#ffffff14; border:1px solid #ffffff2b; color:#eef0ff; }
+.hire-go { display:flex; flex-wrap:wrap; gap:.8rem; }
+.cta svg { width:1.15em; height:1.15em; flex:none; }
+.cta.ghost { background:transparent; color:#fff; box-shadow:inset 0 0 0 1.5px #ffffff73; }
+.cta.ghost:hover { background:#fff; color:var(--accent); box-shadow:inset 0 0 0 1.5px #fff; }
+.cta.ghost .cut { stroke:var(--accent); } .cta.ghost:hover .cut { stroke:#fff; }
+.hire :focus-visible { outline-color:#fff; }
+/* the three little sites: a browser bar, a headline, two lines of text, a button and a round "3D" shape */
+.made { position:relative; height:clamp(17rem,26vw,21rem); }
+.mini { --c:var(--pink); --bg:#fff; position:absolute; width:min(15rem,62%); aspect-ratio:4/3; border-radius:12px; overflow:hidden; background:var(--bg); padding:2.1rem 1rem 1rem;
+  box-shadow:0 1px 2px #0c0f3a26, 0 24px 44px -18px #0a0d33a6; animation:bob 7s ease-in-out infinite; }
+.mini::before { content:""; position:absolute; inset:0 0 auto; height:1.35rem; background:radial-gradient(circle at .75rem 50%,#ff5f57 .2rem,transparent .22rem), radial-gradient(circle at 1.4rem 50%,#febc2e .2rem,transparent .22rem), radial-gradient(circle at 2.05rem 50%,#28c840 .2rem,transparent .22rem), color-mix(in srgb,var(--bg) 90%,#0c0f3a); }
+.mini b { display:block; width:72%; height:.85rem; border-radius:4px; background:var(--ink); margin-bottom:.4rem; }
+.mini b + i { width:48%; } .mini i { display:block; width:62%; height:.4rem; border-radius:3px; background:color-mix(in srgb,var(--ink) 22%,transparent); margin:.55rem 0 0; }
+.mini span { display:block; width:3.6rem; height:1.05rem; border-radius:99px; background:var(--c); margin-top:1rem; }
+.mini u { position:absolute; right:1rem; bottom:1rem; width:34%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 32% 30%,#ffffffcc,transparent 30%), var(--c); box-shadow:inset -6px -8px 16px #0000002e; }
+.m1 { left:2%; top:14%; rotate:-7deg; --c:var(--pink); --bg:#fff4f9; }
+.m2 { left:30%; top:30%; rotate:4deg; z-index:2; --c:var(--emerald); --bg:#f2f7f4; animation-delay:-2.3s; }
+.m3 { right:0; top:0; rotate:9deg; --c:var(--accent); --bg:#fff; animation-delay:-4.6s; }
+.m3 b { background:var(--accent); }
+@keyframes bob { 50% { translate:0 -9px; } }
+
 /* finale and footer */
 .finale { text-align:center; background-color:var(--night); background-image:radial-gradient(40rem 24rem at 50% 108%,#2b35e866,transparent 70%), radial-gradient(30rem 20rem at 12% 0%,#ff6aab26,transparent 70%); color:#fff; position:relative; overflow:hidden; isolation:isolate; padding:clamp(5.5rem,12vw,9.5rem) 0; }
 .finale::before { content:""; position:absolute; z-index:-1; left:50%; bottom:0; width:200%; height:26rem; translate:-50% 0; transform:perspective(620px) rotateX(64deg); transform-origin:50% 100%;
@@ -183,6 +221,7 @@ figcaption a:hover { border-color:#fff; }
 .foot > span { display:flex; gap:1.6rem; } .foot > span a { text-decoration:none; transition:color .2s; } .foot > span a:hover { color:#fff; }
 
 @media (max-width:980px) {
+  .hire { grid-template-columns:minmax(0,1fr); } .made { width:100%; max-width:30rem; height:16rem; margin:.5rem auto 0; }
   .hero { grid-template-columns:minmax(0,1fr); }
   .hero-show { max-width:46rem; margin-top:1.5rem; }
   .bento { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -206,7 +245,8 @@ figcaption a:hover { border-color:#fff; }
   .pill { font-size:.72rem; }
   .nav { gap:.8rem; } .cta.small { font-size:.82rem; padding:.45rem .85rem; } .logo b { font-size:1.1rem; }
   .facts div { grid-template-columns:minmax(0,1fr); gap:.35rem; }
+  .hire { border-radius:20px; } .hire-go .cta { flex:1 1 11rem; justify-content:center; } .made { height:13rem; }
   .hero-go { gap:1rem; } .cta { padding:.85rem 1.3rem; }
   .hero::after { width:28rem; }
 }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .hero::before, .hero::after, .finale::before, .sticker i, .toss span { animation:none; } * { transition:none !important; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .hero::before, .hero::after, .finale::before, .sticker i, .toss span, .mini, .hire .eyebrow i { animation:none; } * { transition:none !important; } }

@@ -145,3 +145,29 @@ for (const a of document.querySelectorAll("[data-build]")) {
   if (ref) a.href += `${a.getAttribute("href").includes("?") ? "&" : "?"}ref=${encodeURIComponent(ref)}`;
   if (started && a.classList.contains("cta")) a.firstChild.textContent = a.classList.contains("small") ? "Keep building" : "Keep building ";
 }
+
+// ---------- custom work ----------
+// The email address and the LinkedIn link live on the section itself (data-email, data-linkedin in index.html).
+// A button without its link is hidden; with neither, the whole section and its menu link are hidden on the live
+// site. Locally and on Vercel previews the empty section still shows, so its design can be reviewed.
+{
+  const sec = $("custom");
+  const email = (sec?.dataset.email || "").trim();
+  const linkedin = (sec?.dataset.linkedin || "").trim();
+  const okMail = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email);
+  const okIn = /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(linkedin);
+  const review = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || (location.hostname.endsWith(".vercel.app") && location.hostname !== "folio3d-three.vercel.app");
+  if (sec) {
+    const mail = sec.querySelector('[data-contact="email"]'), link = sec.querySelector('[data-contact="linkedin"]');
+    if (okMail) mail.href = `mailto:${email}?subject=${encodeURIComponent("A custom website")}`;
+    else if (review) mail.title = "Email address not set yet (data-email in index.html)";
+    else mail.remove();
+    if (okIn) link.href = linkedin;
+    else if (review) { link.removeAttribute("target"); link.title = "LinkedIn link not set yet (data-linkedin in index.html)"; }
+    else link.remove();
+    if (!okMail && !okIn && !review) {
+      sec.remove();
+      document.querySelector('.nav a[href="#custom"]')?.remove();
+    }
+  }
+}
