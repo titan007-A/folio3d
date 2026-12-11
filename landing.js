@@ -145,3 +145,40 @@ for (const a of document.querySelectorAll("[data-build]")) {
   if (ref) a.href += `${a.getAttribute("href").includes("?") ? "&" : "?"}ref=${encodeURIComponent(ref)}`;
   if (started && a.classList.contains("cta")) a.firstChild.textContent = a.classList.contains("small") ? "Keep building" : "Keep building ";
 }
+
+// ---------- custom work ----------
+// The email address and the LinkedIn link live on the section itself (data-email, data-linkedin in index.html).
+// A button without its link is hidden; with neither, the whole section and its menu link are hidden on the live
+// site. Locally and on Vercel previews the empty section still shows, so its design can be reviewed.
+{
+  const sec = $("custom");
+  const email = (sec?.dataset.email || "").trim();
+  const linkedin = (sec?.dataset.linkedin || "").trim();
+  const okMail = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email);
+  const okIn = /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(linkedin);
+  const review = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || (location.hostname.endsWith(".vercel.app") && location.hostname !== "folio3d-three.vercel.app");
+  if (sec) {
+    const mail = sec.querySelector('[data-contact="email"]'), link = sec.querySelector('[data-contact="linkedin"]');
+    if (okMail) {
+      mail.href = `mailto:${email}?subject=${encodeURIComponent("A custom website")}`;
+      // many computers have no mail app, so the address is also written out, with a Copy button
+      const line = sec.querySelector(".hire-mail"), addr = line.querySelector(".addr"), copy = line.querySelector(".copy");
+      addr.textContent = email; addr.href = mail.href; line.hidden = false;
+      if (navigator.clipboard?.writeText) copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(email); copy.textContent = "Copied"; } catch { copy.textContent = "Select it and copy"; }
+        clearTimeout(copy.t); copy.t = setTimeout(() => { copy.textContent = "Copy"; }, 2200);
+      });
+      else copy.remove();
+    } else if (review) mail.title = "Email address not set yet (data-email in index.html)";
+    else mail.remove();
+    if (okIn) link.href = linkedin;
+    else if (review) { link.removeAttribute("target"); link.title = "LinkedIn link not set yet (data-linkedin in index.html)"; }
+    else link.remove();
+    // count the clicks in Vercel Analytics (custom events show only on plans that have them; nothing personal is sent)
+    sec.addEventListener("click", (e) => { const via = e.target.closest("[data-contact], .addr, .copy"); if (via && window.va) window.va("event", { name: "Contact", data: { via: via.dataset.contact || via.className } }); });
+    if (!okMail && !okIn && !review) {
+      sec.remove();
+      document.querySelector('.nav a[href="#custom"]')?.remove();
+    }
+  }
+}
