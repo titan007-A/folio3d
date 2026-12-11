@@ -40,7 +40,7 @@ box.append(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-camera.position.set(0, 0.9, 3.2);
+camera.position.set(0, 0.8, 2.7);
 camera.lookAt(0, 0, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7fb0, 1.7));
 const sun = new THREE.DirectionalLight(0xffffff, 2.4);
@@ -74,7 +74,8 @@ renderer.setAnimationLoop((time) => {
     make: (a, url, hex) => `import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // ${a.name}: centred on 0, 0, 0, longest side 1 unit.
-new GLTFLoader().load("${url}", (gltf) => {
+const url = "${url}";
+new GLTFLoader().load(url, (gltf) => {
   const model = gltf.scene;${recolourLine(hex, "  ")}
   scene.add(model);
 });`,
@@ -83,7 +84,7 @@ new GLTFLoader().load("${url}", (gltf) => {
     label: "<model-viewer>",
     note: "Two lines, using Google's model-viewer element. It brings its own lights and controls, so the colours look a little different.",
     make: (a, url) => `<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
-<model-viewer src="${url}" alt="${a.name}, a 3D model" auto-rotate camera-controls style="width:100%; max-width:420px; aspect-ratio:1"></model-viewer>`,
+<model-viewer src="${url}" alt="${a.name}, a 3D model" auto-rotate camera-controls style="width:100%; max-width:420px; height:auto; aspect-ratio:1"></model-viewer>`,
   },
 };
 
@@ -186,7 +187,7 @@ function tick(now) {
     if (modal ? v !== modal : false) continue;                      // while the detail view is open, only it moves
     // Cards rock from side to side, so each model keeps its best side forward; the detail view turns all the way round.
     if (spinning && !v.held) {
-      if (v.free) v.yaw += dt * 0.5; else v.sway = Math.sin(now / 1400 + v.phase) * 0.5;
+      if (v.free) v.yaw += dt * 0.5; else v.sway = 0.1 + Math.sin(now / 1400 + v.phase) * 0.38;
       v.dirty = true; again = true;
     }
     if (!v.dirty) continue;
