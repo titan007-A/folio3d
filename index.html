@@ -3,14 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Folio3D: build a 3D portfolio your way</title>
+<title>Folio3D: build a 3D portfolio site, free</title>
+<script>
+// The builder used to live at this address. A link that carries anything for it (a query or a # that
+// is not one of this page's own sections) goes on to /build with all of it. A plain ?ref=... only says
+// where the visitor came from, so it stays here.
+(() => {
+  const q = new URLSearchParams(location.search); q.delete("ref");
+  const own = ["", "top", "examples", "start", "get", "extras", "plain"];
+  if ([...q].length || !own.includes(location.hash.slice(1))) location.replace("build" + location.search + location.hash);
+})();
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="description" content="Pick the colours, fonts, 3D scene, animations and cursor. Watch your portfolio change as you go, then share it as a link or download one HTML file. Free, no account.">
+<meta name="description" content="Folio3D turns your details into a portfolio website with a live 3D scene. Fill a form, hand over your resume or import from GitHub. Share a link, download one HTML file or deploy it. Free, no sign-up.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folio3D">
 <meta property="og:url" content="https://folio3d-three.vercel.app/">
 <meta property="og:title" content="Folio3D: make a 3D portfolio in minutes">
-<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no signup.">
+<meta property="og:description" content="Pick a look, add your work or upload your resume, and share one link. Free, no sign-up.">
 <meta property="og:image" content="https://folio3d-three.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,139 +28,131 @@
 <meta name="twitter:card" content="summary_large_image">
 <script src="insights.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="builder.css">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<link rel="stylesheet" href="landing.css">
 </head>
-<body>
-<aside id="panel">
-  <header>
-    <div class="brand"><h1>Folio<span>3D</span></h1><button id="dice" title="Random look">🎲 Surprise me</button></div>
-    <nav id="tabs" role="tablist">
-      <button role="tab" data-tab="ai" aria-selected="false">✨ AI</button>
-      <button role="tab" data-tab="content" aria-selected="true">Content</button>
-      <button role="tab" data-tab="style" aria-selected="false">Style</button>
-      <button role="tab" data-tab="three" aria-selected="false">3D</button>
-      <button role="tab" data-tab="motion" aria-selected="false">Motion</button>
-    </nav>
-  </header>
-
-  <div id="panels">
-    <form id="content" class="tab" autocomplete="off">
-      <fieldset><legend>You</legend>
-        <label>Name <input name="name" maxlength="60" placeholder="Your full name"></label>
-        <label>What you do <input name="role" maxlength="60" placeholder="Frontend developer"></label>
-        <label>Where <input name="location" maxlength="40" placeholder="City, country"></label>
-        <label>One line about you <input name="tagline" maxlength="140"></label>
-        <label>About <textarea name="about" rows="5" maxlength="900"></textarea></label>
-        <label>Skills <small>commas</small><input name="skills" maxlength="300"></label>
-        <label>Moving strip of words <small>commas</small><input name="marquee" maxlength="200" placeholder="Design, Code, Motion"></label>
-      </fieldset>
-      <fieldset><legend>Numbers</legend><div id="stats"></div><button type="button" class="add" data-add="stats">+ Add a number</button></fieldset>
-      <fieldset><legend>Projects</legend>
-        <div class="gh"><input id="gh-user" maxlength="80" placeholder="GitHub username" aria-label="GitHub username" autocomplete="off"><button type="button" id="gh-go">Import from GitHub</button></div>
-        <p id="gh-note" class="note"></p>
-        <div id="projects"></div><button type="button" class="add" data-add="projects">+ Add a project</button></fieldset>
-      <fieldset><legend>Experience</legend><div id="experience"></div><button type="button" class="add" data-add="experience">+ Add a role</button></fieldset>
-      <fieldset><legend>Education</legend><div id="education"></div><button type="button" class="add" data-add="education">+ Add a school or course</button></fieldset>
-      <fieldset><legend>Achievements</legend><p class="hint">Awards, certificates, hackathons, ranks.</p><div id="achievements"></div><button type="button" class="add" data-add="achievements">+ Add an achievement</button></fieldset>
-      <fieldset><legend>Contact</legend>
-        <label>Email <input name="email" type="email" maxlength="80" placeholder="you@example.com"></label>
-        <div id="links"></div><button type="button" class="add" data-add="links">+ Add a link</button>
-      </fieldset>
-      <fieldset><legend>Sections</legend><p class="hint">Reorder or hide. Empty sections never show.</p><ul id="order"></ul></fieldset>
-    </form>
-    <form id="ai" class="tab" hidden autocomplete="off">
-      <div class="group">Let AI build it</div>
-      <p class="hint">Paste your resume or write a few lines about yourself, and it fills in the whole portfolio. Or ask for a change: "make it bolder", "dark with a blob", "rewrite my about in two lines".</p>
-      <label class="file">📄 Read my resume (PDF) <input id="ai-file" type="file" accept="application/pdf,.pdf,text/plain,.txt"></label>
-      <p class="hint">On LinkedIn? Open your profile, press More, then Save to PDF, and upload that file here.</p>
-      <label>What should it do? <textarea id="ai-text" rows="7" maxlength="12000" placeholder="I'm a 3rd year CS student from Pune. I built a food delivery app in Flutter and a chess engine in Rust… Make it playful and colourful."></textarea></label>
-      <button id="ai-go" class="primary wide" type="submit">Build with AI</button>
-      <button id="ai-review" class="wide" type="button">Review my portfolio</button>
-      <p id="ai-note" class="note"></p>
-      <ul id="ai-log"></ul>
-      <div class="group">Your key</div>
-      <label>Groq API key <input id="ai-key" type="password" placeholder="gsk_…" autocomplete="off"></label>
-      <p class="hint">The AI runs on your own free key from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. It is saved only in this browser and sent only to Groq. What you type above goes to Groq to be read by the model; leave out anything private. It only uses facts you give it, but read what it writes before you share it.</p>
-      <button type="button" id="ai-undo" class="text" hidden>Undo the last AI change</button>
-    </form>
-    <div id="style" class="tab" hidden></div>
-    <div id="three" class="tab" hidden></div>
-    <div id="motion" class="tab" hidden></div>
-  </div>
-
-  <footer>
-    <button id="share" class="primary">Copy share link</button>
-    <button id="deploy" class="vercel"><span aria-hidden="true">▲</span> Deploy on Vercel</button>
-    <details id="more" class="more">
-      <summary>More</summary>
-      <div class="menu">
-        <button id="download" type="button">Download HTML</button>
-        <button id="qr" type="button">QR code</button>
-        <button id="card" type="button">Visiting card</button>
-        <button id="resume" type="button">Resume (PDF)</button>
-      </div>
-    </details>
-    <div class="minor"><button id="example" class="text">Load the example</button><button id="reset" class="text">Start over</button></div>
-    <p id="note" class="note"></p>
-    <p class="fine">To keep the share link short, Folio3D saves a copy of the portfolio when you copy it, so anyone with the link can see it. Each change gives a new link. The HTML download stays on your computer and can be hosted anywhere.</p>
-  </footer>
-</aside>
+<body id="top">
+<header class="nav">
+  <a class="logo" href="./" aria-label="Folio3D"><img src="favicon.svg" alt="" width="30" height="30"><b>Folio<span>3D</span></b></a>
+  <nav aria-label="On this page">
+    <a href="#examples">Examples</a><a href="#start">How to start</a><a href="#get">What you get</a><a href="assets/">3D assets</a>
+    <a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <a class="cta small" data-build href="build">Start building</a>
+</header>
 
 <main>
-  <iframe id="preview" src="p.html" title="Preview of your portfolio"></iframe>
-  <button id="toggle" class="primary">Preview</button>
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow"><i></i>Free. No sign-up.</p>
+    <h1>Build a portfolio <em>that moves.</em></h1>
+    <p class="lede">Folio3D turns your details into a website with a live 3D scene, in your colours and your fonts. Type it in, hand over your resume, or import your projects from GitHub.</p>
+    <div class="hero-go">
+      <a class="cta" data-build href="build">Start building <span aria-hidden="true">→</span></a>
+      <span class="aside">Takes about five minutes.<br>Nothing to install.</span>
+    </div>
+  </div>
+  <div class="hero-show">
+    <div class="sticker" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="ring" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs><text><textPath href="#ring">THIS ONE IS LIVE · GO ON, TOUCH IT · </textPath></text></svg><b>↙</b></div>
+    <div class="browser">
+      <div class="chrome"><i></i><i></i><i></i><span>maya-portfolio.vercel.app</span></div>
+      <div class="frame" id="hero-frame" data-w="1280" data-h="760" data-mw="390" data-mh="620"><p class="wait">Loading the live page…</p></div>
+    </div>
+    <div class="looks" id="looks" role="group" aria-label="Change the look of the example"><span>Same person, six looks:</span></div>
+  </div>
+</section>
+
+<div class="strip" aria-hidden="true"><div>
+  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
+  <span>12 colour sets</span><span>28 heading fonts</span><span>7 3D scenes</span><span>6 ready-made looks</span><span>0 accounts</span>
+</div></div>
+
+<section class="dark" id="examples">
+  <div class="wrap">
+    <p class="eyebrow">Examples</p>
+    <h2>Real pages, <em>not screenshots.</em></h2>
+    <p class="sub">Each of these is a running Folio3D page for a made-up person. Scroll inside them, click around, then start from the look you like.</p>
+    <div class="phones" id="phones"></div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <p class="eyebrow">How to start</p>
+    <h2>Three ways in. <em>Pick the lazy one.</em></h2>
+    <div class="ways">
+      <a class="way" data-build href="build?start=form"><i>1</i><h3>Type it in</h3><p>A short form: who you are, your projects, where to reach you. The page changes while you type.</p><b>Open the form →</b></a>
+      <a class="way" data-build href="build?start=ai"><i>2</i><h3>Hand over your resume</h3><p>Upload a PDF or paste the text and AI fills in the whole page. It runs on your own free Groq key, which stays in your browser.</p><b>Use my resume →</b></a>
+      <a class="way" data-build href="build?start=github"><i>3</i><h3>Import from GitHub</h3><p>Type your username. Your public projects arrive with their descriptions, links and languages.</p><b>Import my projects →</b></a>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="get">
+  <div class="wrap">
+    <p class="eyebrow">What you get</p>
+    <h2>One set of details. <em>Six things to send.</em></h2>
+    <div class="bento">
+      <article class="b-link"><h3>A link to share</h3><p>Short enough for a chat or a bio.</p><div><div class="pill"><span>folio3d-three.vercel.app/s/k7Qx2aB9c1</span></div><small>✓ Copied</small></div></article>
+      <article class="b-file"><h3>One HTML file</h3><p>The whole site in a single file. Host it anywhere you like.</p><div class="file"><i></i><span>your-name.html</span></div></article>
+      <article class="b-deploy"><h3>Deploy on Vercel</h3><p>Your own address, through your GitHub account. Add a domain later.</p><div class="pill black"><span>▲ your-name-portfolio.vercel.app</span></div></article>
+      <article class="b-bio"><h3>Link-in-bio mode</h3><p>One switch turns the portfolio into a short page of big link buttons, for Instagram or YouTube.</p><div class="bio" aria-hidden="true"><i></i><b></b><b></b><b></b></div></article>
+      <article class="b-card"><h3>Visiting card with QR</h3><p>A print-ready card, 3.5 × 2 inches, with a code that opens your page.</p><div class="vcard" aria-hidden="true"><div><b>Your Name</b><span>What you do</span><u></u></div><div id="qr"></div></div></article>
+      <article class="b-resume"><h3>Resume as PDF</h3><p>A plain one-column resume from the same details, as real text job sites can read.</p><div class="paper" aria-hidden="true"><b></b><i></i><i></i><i></i><b></b><i></i><i></i></div></article>
+    </div>
+  </div>
+</section>
+
+<section id="extras">
+  <div class="wrap">
+    <p class="eyebrow">New, and optional</p>
+    <h2>Two parts visitors <em>can play with.</em></h2>
+    <div class="duo">
+      <article>
+        <div class="demo toss" aria-hidden="true"><span>T</span><span>H</span><span>R</span><span>O</span><span>W</span></div>
+        <h3>A name you can throw</h3>
+        <p>Every letter of your name can be picked up, thrown across the screen and left in a heap. One button puts it back. It works with a finger, and holds still for people who ask for less motion.</p>
+        <p class="try">Try it on Maya's name at <a href="#top">the top of this page</a>.</p>
+      </article>
+      <article>
+        <div class="demo"><button type="button" class="flip" id="flip" aria-label="Turn the card over"><span class="f">MF<b>Maya Fernandes</b><small>Creative developer</small></span><span class="k"><small>Email</small>maya@example.com<small>GitHub</small>github.com/maya</span></button></div>
+        <h3>A card they can pocket</h3>
+        <p>A 3D visiting card on your page that leans towards the pointer and turns over. Visitors can save you as a contact on their phone, or pass your page on.</p>
+        <p class="try">Press the card to turn it over.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="plain">
+  <div class="wrap narrow">
+    <p class="eyebrow">In plain words</p>
+    <h2>What it costs, <em>what it keeps.</em></h2>
+    <dl class="facts">
+      <div><dt>Price</dt><dd>Free. There is no account and no sign-up.</dd></div>
+      <div><dt>Your details</dt><dd>They stay in your browser while you build. When you copy a share link, a copy is saved so the link can be short, and anyone with the link can see it. The HTML download never leaves your computer.</dd></div>
+      <div><dt>The AI</dt><dd>Optional. It runs on your own free Groq key, and what you give it goes to Groq, not to us.</dd></div>
+      <div><dt>Tracking</dt><dd>Page views are counted without cookies. What is in your portfolio is never part of that.</dd></div>
+      <div><dt>Limits</dt><dd>A share link cannot be edited: change something, copy a new link. Pictures are links to images hosted elsewhere. The 3D scene needs WebGL; without it the page still works.</dd></div>
+      <div><dt>The code</dt><dd>On GitHub, at <a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">titan007-A/folio3d</a>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="finale">
+  <div class="wrap">
+    <h2>Your page is five minutes away.</h2>
+    <a class="cta big" data-build href="build">Start building <span aria-hidden="true">→</span></a>
+    <p>Free, no sign-up. Today it builds portfolios. More kinds of sites are planned.</p>
+  </div>
+</section>
 </main>
 
-<dialog id="qr-box" aria-labelledby="qr-title">
-  <h2 id="qr-title">Your portfolio as a QR code</h2>
-  <div id="qr-img"></div>
-  <p id="qr-size" class="hint"></p>
-  <div class="row"><button id="qr-png" class="primary">Download PNG</button><button id="qr-close">Close</button></div>
-</dialog>
-
-<dialog id="card-box" aria-labelledby="card-title">
-  <h2 id="card-title">Visiting card</h2>
-  <canvas id="card-canvas" width="1050" height="600" aria-label="Preview of your visiting card"></canvas>
-  <label>Link for the QR code <input id="card-link" maxlength="300" placeholder="https://your-name.vercel.app"></label>
-  <label>Phone <small>optional</small><input id="card-phone" maxlength="24"></label>
-  <p id="card-note" class="hint"></p>
-  <div class="row"><button id="card-png" class="primary">Download PNG</button><button id="card-close">Close</button></div>
-</dialog>
-
-<dialog id="deploy-box" aria-labelledby="deploy-title">
-  <h2 id="deploy-title">Put it online with your own name</h2>
-  <ol class="steps">
-    <li>Open Vercel and sign in with GitHub. It is free.</li>
-    <li>Your portfolio code is already filled in, in the box named <code>FOLIO3D_PORTFOLIO</code>. If that box is empty, paste it: it is copied. <button type="button" id="deploy-copy" class="text">Copy it again</button></li>
-    <li>Press Deploy and wait about a minute.</li>
-  </ol>
-  <p class="hint">You get your own address, like <b id="deploy-name">your-name</b>.vercel.app, and you can add your own domain later. Vercel also puts a copy of the site's code in your GitHub. To change the portfolio later, make a new code here, paste it in Vercel under Settings, Environment Variables, and redeploy.</p>
-  <div class="row"><a id="deploy-go" class="button primary" target="_blank" rel="noopener">Open Vercel</a><button type="button" id="deploy-close">Close</button></div>
-</dialog>
-
-<template id="t-projects"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
-  <label>Title <input data-k="title" maxlength="60"></label>
-  <label>What it is <textarea data-k="desc" rows="2" maxlength="220"></textarea></label>
-  <label>Link <input data-k="url" maxlength="200" placeholder="https://"></label>
-  <label>Picture link <small>optional</small><input data-k="image" maxlength="300" placeholder="https://…/screenshot.png"></label>
-  <label>Tags <small>commas</small><input data-k="tags" maxlength="80"></label></div></template>
-<template id="t-experience"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
-  <div class="two"><label>Role <input data-k="title" maxlength="60"></label><label>Where <input data-k="place" maxlength="60"></label></div>
-  <label>When <input data-k="when" maxlength="40" placeholder="2023 to now"></label>
-  <label>What you did <textarea data-k="desc" rows="2" maxlength="260"></textarea></label></div></template>
-<template id="t-education"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
-  <div class="two"><label>Degree or course <input data-k="degree" maxlength="80" placeholder="B.Tech, Computer Science"></label><label>School <input data-k="school" maxlength="80"></label></div>
-  <label>When <input data-k="when" maxlength="40" placeholder="2021 to 2025"></label>
-  <label>Notes <small>optional</small><textarea data-k="desc" rows="2" maxlength="200" placeholder="CGPA, subjects, clubs"></textarea></label></div></template>
-<template id="t-achievements"><div class="item"><button type="button" class="x" aria-label="Remove">×</button>
-  <div class="two"><label>What <input data-k="title" maxlength="80" placeholder="Winner, Smart India Hackathon"></label><label>When <input data-k="when" maxlength="40" placeholder="2024"></label></div>
-  <label>Details <small>optional</small><textarea data-k="desc" rows="2" maxlength="200"></textarea></label></div></template>
-<template id="t-stats"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
-  <label>Number <input data-k="value" maxlength="10" placeholder="40+"></label><label>Label <input data-k="label" maxlength="40" placeholder="projects shipped"></label></div></template>
-<template id="t-links"><div class="item row"><button type="button" class="x" aria-label="Remove">×</button>
-  <label>Label <input data-k="label" maxlength="24" placeholder="GitHub"></label><label>Link <input data-k="url" maxlength="200" placeholder="https://github.com/you"></label></div></template>
-<script type="module" src="builder.js"></script>
+<footer class="foot">
+  <a class="logo" href="./"><img src="favicon.svg" alt="" width="24" height="24"><b>Folio<span>3D</span></b></a>
+  <span><a data-build href="build">Builder</a><a href="assets/">3D assets</a><a href="https://github.com/titan007-A/folio3d" target="_blank" rel="noopener">Code on GitHub</a></span>
+</footer>
+<script type="module" src="landing.js"></script>
 </body>
 </html>

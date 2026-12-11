@@ -57,5 +57,5 @@ try {
   if (location.hash.length < 2) throw new Error("no data");
   build(await decode(location.hash.slice(1)));
 } catch {
-  document.getElementById("page").replaceChildren(el("p", { class: "empty" }, "This resume link is broken or incomplete. ", el("a", { href: "./", text: "Open the builder" }), " and press Resume (PDF) again."));
+  document.getElementById("page").replaceChildren(el("p", { class: "empty" }, "This resume link is broken or incomplete. ", el("a", { href: "build", text: "Open the builder" }), " and press Resume (PDF) again."));
 }

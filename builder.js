@@ -2,29 +2,15 @@ import { encode } from "./codec.js";
 import { edit, review } from "./ai.js";
 import { renderSVG, encode as qrEncode } from "./vendor/uqr.mjs";
 import { DISPLAY_FONTS, BODY_FONTS, OPTIONS, SECTIONS, DEFAULT_THEME, HOME, cleanTheme } from "./site.js";
+import { PALETTES, VIBES, palette, vibeTheme } from "./looks.js";
+
+// The builder page lives at /build, and everything it loads sits one folder up, next to this file.
+const ROOT = new URL("./", import.meta.url);
 
 const $ = (id) => document.getElementById(id);
 const form = $("content"), frame = $("preview");
 const KEY = "folio3d-v2", LISTS = ["stats", "projects", "experience", "education", "achievements", "links"], TEXT = ["name", "role", "location", "tagline", "about", "skills", "marquee", "email"];
 
-// Colour sets: background, text, accent, second accent.
-const PALETTES = {
-  "Sunset": ["#fff4e0", "#1b1035", "#ff4d2e", "#7b2ff7"], "Mango": ["#ffd23f", "#17130a", "#ee4266", "#3a0ca3"],
-  "Bubblegum": ["#ffe3f1", "#2b0a3d", "#ff2e93", "#4d5bff"], "Sky": ["#dff1ff", "#0b1f3a", "#ff5c39", "#0057ff"],
-  "Lagoon": ["#063c3a", "#f2fff5", "#ffb703", "#fb5607"], "Plum": ["#1a0b2e", "#fdf0ff", "#ff6ad5", "#ffd166"],
-  "Forest": ["#0f2a1d", "#f3f0e0", "#c6f432", "#ff8552"], "Ink": ["#f7f3ea", "#161616", "#0a5cff", "#ff5a1f"],
-  "Tomato": ["#e63b2e", "#fff6e9", "#ffd23f", "#1b1035"], "Mint": ["#d8f8e4", "#0e2b25", "#ff5d73", "#1f7a8c"],
-  "Royal": ["#2b1fd1", "#fffbe8", "#ffdd00", "#ff7ac6"], "Clay": ["#f1dfd0", "#3a1f14", "#d1462f", "#2f6f6a"],
-};
-// Whole looks: a palette plus type, shapes, 3D and motion that go together.
-const VIBES = {
-  "Pop": { pal: "Sunset", display: "Syne", body: "DM Sans", cards: "glass", btnStyle: "plain", buttons: "pill", radius: 22, backdrop: "mesh", scene: "shapes", material: "flat", shape: "mix", headfx: "rise", entrance: "fade-up", hover: "lift", cursor: "ring", click: "confetti", hero: "left", nav: "glass", upper: false, work: "grid" },
-  "Brutal": { pal: "Mango", display: "Archivo Black", body: "Space Grotesk", cards: "brutal", btnStyle: "brutal", buttons: "square", radius: 0, backdrop: "grid", scene: "object", material: "toon", shape: "box", scenePos: "right", headfx: "drop", entrance: "bounce", hover: "pop", cursor: "dot", click: "sparks", hero: "split", nav: "plain", upper: true, work: "rows" },
-  "Dreamy": { pal: "Bubblegum", display: "Fraunces", body: "Manrope", cards: "glass", btnStyle: "gradient", buttons: "pill", radius: 30, backdrop: "mesh", scene: "blob", material: "shiny", scenePos: "right", headfx: "flow", entrance: "blur", hover: "shine", cursor: "blob", click: "ripple", hero: "split", nav: "float", upper: false, work: "scroller" },
-  "Arcade": { pal: "Plum", display: "Press Start 2P", body: "Space Mono", cards: "outline", btnStyle: "glow", buttons: "square", radius: 4, backdrop: "dots", scene: "stars", headfx: "type", entrance: "clip", hover: "glow", cursor: "emoji", emoji: "👾", click: "emoji", hero: "center", nav: "plain", upper: true, tracking: 0, scale: 80, work: "grid" },
-  "Editorial": { pal: "Ink", display: "Instrument Serif", body: "Inter", cards: "outline", btnStyle: "underline", buttons: "square", radius: 2, backdrop: "none", scene: "rings", material: "flat", scenePos: "right", headfx: "outline", entrance: "fade-left", hover: "lift", cursor: "default", click: "none", hero: "giant", nav: "plain", upper: false, work: "rows" },
-  "Jungle": { pal: "Forest", display: "Unbounded", body: "Outfit", cards: "color", btnStyle: "glow", buttons: "pill", radius: 26, backdrop: "gradient", scene: "particles", scenePos: "right", headfx: "rise", entrance: "flip", hover: "wobble", cursor: "ring", click: "confetti", hero: "split", nav: "float", upper: true, scale: 90, work: "grid" },
-};
 // What each tab shows. t: chips | select | range | switch | text | colors | palettes | vibes
 const CONTROLS = {
   style: [
@@ -37,7 +23,6 @@ const CONTROLS = {
     { g: "Layout" }, { k: "hero", t: "chips", l: "Top of page" }, { k: "nav", t: "chips", l: "Menu bar" }, { k: "work", t: "chips", l: "Projects shown as" }, { k: "backdrop", t: "chips", l: "Background pattern" },
     { g: "Shapes" }, { k: "cards", t: "chips", l: "Cards" }, { k: "btnStyle", t: "chips", l: "Button style" }, { k: "buttons", t: "chips", l: "Button corners" }, { k: "radius", t: "range", l: "Corner roundness", min: 0, max: 44, unit: "px" },
     { k: "marqueeTilt", t: "range", l: "Word strip tilt", min: -6, max: 6, unit: "°" },
-    { g: "Footer" }, { k: "badge", t: "switch", l: "Show “Made with Folio3D”" }, { hint: "A small link at the very bottom. It helps other people find the builder." },
   ],
   three: [
     { g: "Scene" }, { k: "scene", t: "chips", l: "What floats behind the page" }, { k: "shape", t: "chips", l: "Shape (shapes and object)" }, { k: "material", t: "chips", l: "Surface" },
@@ -49,6 +34,13 @@ const CONTROLS = {
     { g: "On scroll" }, { k: "entrance", t: "chips", l: "How sections arrive" }, { k: "speed", t: "range", l: "Animation speed", min: 0, max: 100 }, { k: "progress", t: "switch", l: "Scroll progress bar" },
     { g: "Hover" }, { k: "hover", t: "chips", l: "Cards on hover" }, { k: "tilt", t: "switch", l: "Cards tilt in 3D" }, { k: "magnetic", t: "switch", l: "Buttons pull towards the mouse" },
     { g: "Cursor and clicks" }, { k: "cursor", t: "chips", l: "Cursor" }, { k: "click", t: "chips", l: "On click" }, { k: "emoji", t: "text", l: "Emoji for cursor and clicks", ph: "✨" },
+  ],
+  extras: [
+    { g: "Playable name" }, { k: "playName", t: "switch", l: "Visitors can throw your name around" },
+    { hint: "Every letter of the big name at the top can be picked up, thrown and left in a heap, with a button that puts it back. It works with a finger too. Switch it on and try it in the preview." },
+    { g: "Pocket card" }, { k: "card", t: "switch", l: "A 3D visiting card above Contact" },
+    { hint: "A card that leans towards the pointer and turns over when pressed. Visitors can save you as a contact on their phone, or pass your page on." },
+    { g: "Footer" }, { k: "badge", t: "switch", l: "Show “Made with Folio3D”" }, { hint: "A small link at the very bottom. It helps other people find Folio3D." },
   ],
 };
 
@@ -103,9 +95,13 @@ function drawOrder() {
 // ---------- style, 3D and motion tabs ----------
 const sync = [];           // functions that copy the theme into the controls
 function control(c) {
-  if (c.g) return h("div", { className: "group", textContent: c.g });
   if (c.hint) return h("p", { className: "hint", textContent: c.hint });
-  if (c.t === "vibes") return h("div", { className: "vibes" }, ...Object.entries(VIBES).map(([name, v]) => h("button", { type: "button", textContent: name, onclick: () => applyVibe(v) })));
+  if (c.t === "vibes") return h("div", { className: "vibes" }, ...Object.entries(VIBES).map(([name, v]) => {
+    const p = PALETTES[v.pal], dot = (col) => { const i = h("i"); i.style.background = col; return i; };
+    const b = h("button", { type: "button", onclick: () => applyVibe(name) }, h("b", { textContent: name }), h("span", {}, dot(p[2]), dot(p[3])));
+    b.style.background = p[0]; b.style.color = p[1];
+    return b;
+  }));
   if (c.t === "palettes") return h("div", { className: "swatches" }, ...Object.entries(PALETTES).map(([name, p]) => {
     const b = h("button", { type: "button", title: name, ariaLabel: `${name} colours`, onclick: () => set(palette(p)) }, ...[p[0], p[2], p[3]].map((col) => { const i = h("i"); i.style.background = col; return i; }));
     b.style.borderColor = p[1];
@@ -140,13 +136,16 @@ function control(c) {
   sync.push(() => (box.checked = theme[c.k]));
   return h("label", { className: "switch" }, c.l, box);
 }
-for (const [tab, items] of Object.entries(CONTROLS)) $(tab).append(...items.map(control));
-
-const palette = (p) => ({ bg: p[0], ink: p[1], accent: p[2], accent2: p[3] });
-function applyVibe(v) {
-  const { pal, ...rest } = v;
-  set({ tracking: DEFAULT_THEME.tracking, scale: 100, customDisplay: "", scenePos: "center", ...rest, ...palette(PALETTES[pal]) });
+// Each group of controls is a card with its own heading.
+for (const [tab, items] of Object.entries(CONTROLS)) {
+  let card = null;
+  for (const c of items) {
+    if (c.g) { card = h("section", { className: "grp" }, h("h3", { textContent: c.g })); $(tab).append(card); }
+    else card.append(control(c));
+  }
 }
+
+function applyVibe(name) { set(vibeTheme(name)); }
 function set(patch, redraw = true) {
   theme = cleanTheme({ ...theme, ...patch });
   if (redraw || "order" in patch || "hide" in patch) { sync.forEach((fn) => fn()); drawOrder(); }
@@ -183,14 +182,19 @@ function read() {
 // ---------- preview ----------
 let ready = false, timer;
 const send = () => ready && frame.contentWindow.postMessage({ portfolio: read() }, location.origin);
+const savedNote = (text) => { $("saved").textContent = text; };
 function changed() {
   clearTimeout(timer);
-  timer = setTimeout(() => { localStorage.setItem(KEY, JSON.stringify(read())); send(); }, 220);
+  timer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(read())); savedNote("Saved in this browser"); } catch { savedNote("Could not save in this browser"); }
+    send();
+  }, 220);
 }
 addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.ready) { ready = true; send(); } });
 
 // ---------- share and download ----------
 function note(text, bad = false) { $("note").textContent = text; $("note").classList.toggle("bad", bad); }
+$("note").onclick = () => note("");
 function check(data) {
   if (data.name) return true;
   note("Add your name first.", true); tab("content"); form.elements.name.focus();
@@ -199,17 +203,18 @@ function check(data) {
 // The long link carries the portfolio after the #. The short one, /s/<id>, asks the server to keep the
 // same code; when that fails (offline, or the builder opened from a file) the long link is used.
 let lastShort = { code: "", url: "" };
+const longUrl = (code) => `${new URL("p.html", ROOT).href}#${code}`;
 async function shareUrl(data) {
   const code = await encode(data);
   if (code === lastShort.code) return lastShort.url;
   try {
-    const res = await fetch(new URL("api/link", location.href), {
+    const res = await fetch(new URL("api/link", ROOT), {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(8000) });
     const { id } = res.ok ? await res.json() : {};
     if (!/^[\w-]{10}$/.test(id || "")) throw new Error("no id");
-    lastShort = { code, url: new URL(`s/${id}`, location.href).href };
+    lastShort = { code, url: new URL(`s/${id}`, ROOT).href };
     return lastShort.url;
-  } catch { return `${new URL("p.html", location.href).href}#${code}`; }
+  } catch { return longUrl(code); }
 }
 $("share").onclick = async () => {
   const data = read();
@@ -224,7 +229,7 @@ $("share").onclick = async () => {
 $("download").onclick = async () => {
   const data = read();
   if (!check(data)) return;
-  const [css, js] = await Promise.all([fetch("site.css").then((r) => r.text()), fetch("site.js").then((r) => r.text())]);
+  const [css, js] = await Promise.all([fetch(new URL("site.css", ROOT)).then((r) => r.text()), fetch(new URL("site.js", ROOT)).then((r) => r.text())]);
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const json = JSON.stringify(data).replace(/</g, "\\u003c");   // so text like </script> cannot close the tag early
   const html = `<!doctype html>
@@ -289,12 +294,7 @@ $("qr-png").onclick = () => {
 };
 $("qr-close").onclick = () => $("qr-box").close();
 
-// ---------- more: menu, visiting card, resume, deploy ----------
-const more = $("more");
-for (const b of more.querySelectorAll(".menu button")) b.addEventListener("click", () => (more.open = false));
-document.addEventListener("click", (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
-addEventListener("blur", () => (more.open = false));     // a click in the preview frame moves focus out of this page
-more.addEventListener("keydown", (e) => { if (e.key === "Escape") { more.open = false; more.querySelector("summary").focus(); } });
+// ---------- visiting card, resume, deploy ----------
 const copyText = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
 
 // A card at 3.5 x 2 inches and 300 dpi. The QR code sits on white so it scans on any background.
@@ -358,7 +358,7 @@ $("resume").onclick = async () => {
   if (!check(data)) return;
   const win = window.open("", "_blank");          // opened inside the click, so pop-up blockers allow it
   if (!win) return note("The browser blocked the new tab. Allow pop-ups for this site and try again.", true);
-  win.location.href = `${new URL("resume.html", location.href).href}#${await encode(data)}`;
+  win.location.href = `${new URL("resume.html", ROOT).href}#${await encode(data)}`;
   note("Your resume opened in a new tab. Press Save as PDF there.");
 };
 
@@ -501,20 +501,58 @@ $("ai-review").onclick = async () => {
 $("ai-undo").onclick = () => { if (before) { fill(before); changed(); before = null; $("ai-undo").hidden = true; aiNote("Put back."); } };
 
 // ---------- wiring ----------
+const STEPS = [...$("tabs").children].map((b) => b.dataset.tab);
 function tab(name) {
-  for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === name);
-  for (const p of $("panels").children) p.hidden = p.id !== name;
+  if (!STEPS.includes(name)) return;
+  for (const b of $("tabs").children) { const sel = b.dataset.tab === name; b.setAttribute("aria-selected", sel); if (sel) b.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  for (const p of $("panels").children) p.hidden = p.dataset.panel !== name;
   $("panels").scrollTop = 0;
+  if (document.body.classList.contains("viewing")) $("toggle").click();     // on a phone: back from the preview to the controls
 }
 for (const b of $("tabs").children) b.onclick = () => tab(b.dataset.tab);
+for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => tab(b.dataset.go);
+// The ways to start, from the first panel or from a link such as /build?start=ai
+function start(way) {
+  if (way === "ai") { tab("ai"); $("ai-text").focus({ preventScroll: true }); }
+  else if (way === "github") { tab("content"); $("gh-user").scrollIntoView({ block: "center" }); $("gh-user").focus({ preventScroll: true }); }
+  else if (way === "look") tab("style");
+  else if (way === "form") { tab("content"); if (matchMedia("(min-width:900px)").matches) form.elements.name.select(); }
+}
+for (const b of document.querySelectorAll("[data-way]")) b.onclick = () => start(b.dataset.way);
+// Shortcuts to the parts of the long content form.
+$("jump").append(...[...form.querySelectorAll("fieldset[data-name]")].map((f) => h("button", { type: "button", textContent: f.dataset.name, onclick: () => f.scrollIntoView({ block: "start" }) })));
+
 form.addEventListener("input", changed);
 $("ai").addEventListener("input", (e) => e.stopPropagation());
 form.addEventListener("submit", (e) => e.preventDefault());
 for (const b of document.querySelectorAll("[data-add]")) b.onclick = () => { addItem(b.dataset.add); changed(); };
 $("example").onclick = () => { fill(EXAMPLE); changed(); note("Example loaded. Replace it with your own details."); };
-$("reset").onclick = () => { if (confirm("Clear everything?")) { fill(EMPTY); changed(); note(""); } };
+$("reset").onclick = () => { if (confirm("Clear everything?")) { fill(EMPTY); changed(); note("Cleared. Start with your name."); start("form"); } };
 $("toggle").onclick = () => { $("toggle").textContent = document.body.classList.toggle("viewing") ? "Edit" : "Preview"; };
+
+// The preview: as a wide screen or as a phone, played again from the top, or opened on its own.
+// The page lays itself out for the width it is given when it is drawn, so it is drawn again after a switch.
+function device(kind) {
+  $("device").classList.toggle("phone", kind === "phone");
+  $("dev-desktop").setAttribute("aria-pressed", kind !== "phone"); $("dev-phone").setAttribute("aria-pressed", kind === "phone");
+  setTimeout(send, 60);
+}
+$("dev-desktop").onclick = () => device("desktop");
+$("dev-phone").onclick = () => device("phone");
+$("replay").onclick = () => send();
+$("open").onclick = async () => {
+  const win = window.open("", "_blank");
+  if (!win) return note("The browser blocked the new tab. Allow pop-ups for this site and try again.", true);
+  win.location.href = longUrl(await encode(read()));
+};
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
 fill(saved?.name ? saved : EXAMPLE);
+savedNote(saved?.name ? "Saved in this browser" : "Example loaded");
+// A link from the landing page can choose where to begin (?start=ai) or which look to begin with (?look=Brutal).
+const query = new URLSearchParams(location.search), look = query.get("look"), way = query.get("start");
+tab(saved?.name ? "content" : "start");
+if (look && VIBES[look]) { applyVibe(look); tab("style"); note(`The ${look} look is on. Change anything you like.`); }
+if (way) start(way);
+if (look || way) { query.delete("look"); query.delete("start"); history.replaceState(null, "", location.pathname + (query.size ? `?${query}` : "") + location.hash); }
