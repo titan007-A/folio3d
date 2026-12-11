@@ -31,7 +31,7 @@ function clean(geo) {
   }
   out.setIndex(keep.map((i) => map.get(i)));
   const n = out.attributes.normal, v = new THREE.Vector3();
-  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); if (v.lengthSq() < 1e-8) v.set(0, 0, 1); v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); if (!(v.lengthSq() > 1e-8)) v.set(0, 0, 1); v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
   return out;
 }
 

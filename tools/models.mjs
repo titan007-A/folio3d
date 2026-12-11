@@ -8,6 +8,7 @@
 // side is 1 unit.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const PALETTE = {
   orange: 0xff5a36, violet: 0x7b2ff7, cream: 0xf6f0ff, ink: 0x2a2145, gold: 0xffbe3b, sky: 0x3db9ff,
@@ -60,7 +61,7 @@ function extr(shape, thick, bevel = 0.02, bevelSegments = 3, curveSegments = 8) 
   const depth = Math.max(thick - bevel * 2, 0.001);
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments, curveSegments });
   g.translate(0, 0, -depth / 2);
-  return g;
+  return toCreasedNormals(g, 0.9);          // round the bevels and curves, keep real corners sharp
 }
 // A rounded slab facing +z: outer size w x h x d, corner radius r.
 const slab = (w, h, d, r, bevel = 0.012) => extr(rrect(w - bevel * 2, h - bevel * 2, Math.max(r - bevel, 0.002)), d, bevel, 2, 6);
@@ -499,7 +500,7 @@ function globeSolid() {
   paint(geo, (c, x, y, z, i) => {
     const f = i - (i % 3), cx = (p.getX(f) + p.getX(f + 1) + p.getX(f + 2)) / 3, cy = (p.getY(f) + p.getY(f + 1) + p.getY(f + 2)) / 3, cz = (p.getZ(f) + p.getZ(f + 1) + p.getZ(f + 2)) / 3;
     const r = Math.hypot(cx, cy, cz), n = land(cx / r * 0.5, cy / r * 0.5, cz / r * 0.5);
-    if (Math.abs(cy) > 0.43 + (n - 0.5) * 0.12) c.copy(ice);
+    if (Math.abs(cy) > 0.455 + (n - 0.5) * 0.1) c.copy(ice);
     else if (n > 0.6) c.copy(hill); else if (n > 0.535) c.copy(grass); else if (n > 0.52) c.copy(sand);
     else c.copy(sea).lerp(deep, Math.min(1, (0.52 - n) * 6));
   });

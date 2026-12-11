@@ -24,7 +24,7 @@
    ],
    "file": "models/laptop.glb",
    "thumb": "thumbs/laptop.webp",
-   "bytes": 188936,
+   "bytes": 167104,
    "triangles": 3666,
    "meshes": 63,
    "size": [
@@ -59,7 +59,7 @@
    ],
    "file": "models/phone.glb",
    "thumb": "thumbs/phone.webp",
-   "bytes": 150560,
+   "bytes": 100336,
    "triangles": 2912,
    "meshes": 18,
    "size": [
@@ -94,7 +94,7 @@
    ],
    "file": "models/browser-window.glb",
    "thumb": "thumbs/browser-window.webp",
-   "bytes": 126280,
+   "bytes": 85120,
    "triangles": 2392,
    "meshes": 18,
    "size": [
@@ -133,7 +133,7 @@
    ],
    "file": "models/code-brackets.glb",
    "thumb": "thumbs/code-brackets.webp",
-   "bytes": 165400,
+   "bytes": 64404,
    "triangles": 3060,
    "meshes": 5,
    "size": [
@@ -159,7 +159,7 @@
    ],
    "file": "models/keyboard-key.glb",
    "thumb": "thumbs/keyboard-key.webp",
-   "bytes": 126960,
+   "bytes": 125460,
    "triangles": 2120,
    "meshes": 3,
    "size": [
@@ -186,7 +186,7 @@
    ],
    "file": "models/cursor.glb",
    "thumb": "thumbs/cursor.webp",
-   "bytes": 24188,
+   "bytes": 12708,
    "triangles": 312,
    "meshes": 2,
    "size": [
@@ -212,7 +212,7 @@
    ],
    "file": "models/folder.glb",
    "thumb": "thumbs/folder.webp",
-   "bytes": 120784,
+   "bytes": 70020,
    "triangles": 2108,
    "meshes": 5,
    "size": [
@@ -324,7 +324,7 @@
    ],
    "file": "models/chat-bubble.glb",
    "thumb": "thumbs/chat-bubble.webp",
-   "bytes": 106884,
+   "bytes": 55288,
    "triangles": 2752,
    "meshes": 4,
    "size": [
@@ -350,7 +350,7 @@
    ],
    "file": "models/gear.glb",
    "thumb": "thumbs/gear.webp",
-   "bytes": 92988,
+   "bytes": 43232,
    "triangles": 1776,
    "meshes": 2,
    "size": [
@@ -376,7 +376,7 @@
    ],
    "file": "models/lock.glb",
    "thumb": "thumbs/lock.webp",
-   "bytes": 59960,
+   "bytes": 38392,
    "triangles": 1544,
    "meshes": 6,
    "size": [
@@ -403,7 +403,7 @@
    ],
    "file": "models/rocket.glb",
    "thumb": "thumbs/rocket.webp",
-   "bytes": 113832,
+   "bytes": 111004,
    "triangles": 5468,
    "meshes": 10,
    "size": [
@@ -432,7 +432,7 @@
    ],
    "file": "models/trophy.glb",
    "thumb": "thumbs/trophy.webp",
-   "bytes": 136064,
+   "bytes": 134788,
    "triangles": 6744,
    "meshes": 7,
    "size": [
@@ -515,7 +515,7 @@
    ],
    "file": "models/camera.glb",
    "thumb": "thumbs/camera.webp",
-   "bytes": 116552,
+   "bytes": 113232,
    "triangles": 5084,
    "meshes": 13,
    "size": [
@@ -572,7 +572,7 @@
    ],
    "file": "models/game-controller.glb",
    "thumb": "thumbs/game-controller.webp",
-   "bytes": 260940,
+   "bytes": 129884,
    "triangles": 5588,
    "meshes": 15,
    "size": [
@@ -659,7 +659,7 @@
    ],
    "file": "models/target.glb",
    "thumb": "thumbs/target.webp",
-   "bytes": 37188,
+   "bytes": 37080,
    "triangles": 1000,
    "meshes": 11,
    "size": [
@@ -687,7 +687,7 @@
    ],
    "file": "models/star.glb",
    "thumb": "thumbs/star.webp",
-   "bytes": 18684,
+   "bytes": 7196,
    "triangles": 236,
    "meshes": 1,
    "size": [
@@ -711,7 +711,7 @@
    ],
    "file": "models/heart.glb",
    "thumb": "thumbs/heart.webp",
-   "bytes": 109992,
+   "bytes": 40476,
    "triangles": 2012,
    "meshes": 1,
    "size": [
@@ -736,7 +736,7 @@
    ],
    "file": "models/lightning-bolt.glb",
    "thumb": "thumbs/lightning-bolt.webp",
-   "bytes": 11076,
+   "bytes": 6020,
    "triangles": 136,
    "meshes": 1,
    "size": [
