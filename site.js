@@ -396,7 +396,38 @@ function interactions(root, t, off) {
   // letters hop when touched; the intro animation is switched off once it has played so a hop cannot replay it
   const h1 = root.querySelector("h1"), letters = [...root.querySelectorAll("h1 .l")];
   if (t.headfx === "type") letters.forEach((l, i) => setTimeout(() => l.classList.add("on"), 250 + i * 70));
-  for (const l of letters) off(on(l, "pointerenter", () => { l.classList.add("hop"); setTimeout(() => l.classList.remove("hop"), 560); }));
+  for (const l of letters) {
+    off(on(l, "animationend", (e) => { if (e.animationName === "rise" || e.animationName === "drop") l.classList.add("done"); }));
+    // a letter touched before its intro ends takes its place with the hop instead
+    off(on(l, "pointerenter", () => { l.classList.add("hop", "done"); setTimeout(() => l.classList.remove("hop"), 560); }));
+  }
+
+  // Each letter is its own inline-block, so a long word could break between letters ("FERNAND / ES").
+  // Words never wrap inside (.w is nowrap); when the widest word is wider than the heading, the heading shrinks to fit it.
+  // Widths come from the letters' layout boxes, which the intro animations (transforms) do not change.
+  const wordWidth = (w) => { const a = w.firstElementChild, z = w.lastElementChild; return a ? z.offsetLeft + z.offsetWidth - a.offsetLeft : 0; };
+  const widestIn = (head) => Math.max(0, ...[...head.querySelectorAll(".w")].map(wordWidth));
+  const heads = [...root.querySelectorAll("h1")].filter((h) => h.querySelector(".w"));
+  const fitName = () => {
+    for (const head of heads) {
+      head.style.fontSize = "";
+      const room = head.clientWidth;
+      if (!room) continue;
+      // Width is not exactly proportional to font size (rounding, kerning; Safari more so), so shrink, measure again, repeat.
+      for (let i = 0, widest = widestIn(head); widest > room && i < 5; i++, widest = widestIn(head))
+        head.style.fontSize = `${parseFloat(getComputedStyle(head).fontSize) * (room / widest) * 0.98}px`;
+    }
+  };
+  fitName();
+  if (heads.length && window.ResizeObserver) {
+    // Runs after layout (a resize event can come before it, in Safari). Watching a letter of each word also catches
+    // a web font arriving late. One refit per frame, outside the observer callback, so it cannot loop.
+    let queued = 0;
+    const ro = new ResizeObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; fitName(); }); });
+    for (const head of heads) { ro.observe(head); for (const w of head.querySelectorAll(".w")) ro.observe(w.firstElementChild); }
+    off(() => { ro.disconnect(); cancelAnimationFrame(queued); });
+  } else off(on(window, "resize", fitName));
+  if (document.fonts) document.fonts.ready.then(fitName);
 
   // numbers count up the first time they are seen
   const count = (node) => {
