@@ -51,12 +51,13 @@ h2 span, .hl { color:var(--accent); }
 .hero.center { text-align:center; } .hero.center .tagline { margin-inline:auto; } .hero.center .btns { justify-content:center; }
 .hero .wrap { width:100%; min-width:0; } .hero.split .inner { max-width:min(100%,38rem); }
 .hero.giant h1 { font-size:calc(clamp(3.2rem,17vw,15rem) * var(--scale)); line-height:.84; }
-h1 .w { display:inline-block; max-width:100%; overflow:hidden; vertical-align:top; padding:.06em 0; }
+h1 .w { display:inline-block; max-width:100%; overflow:hidden; vertical-align:top; padding:.06em 0; white-space:nowrap; }
 h1 .l { display:inline-block; transition:color .2s; will-change:transform; }
 h1.fx-rise .l { transform:translateY(115%); animation:rise .9s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:calc(var(--i) * 45ms + 150ms); }
 @keyframes rise { to { transform:none; } }
 h1.fx-drop .l { opacity:0; transform:translateY(-90%) rotate(12deg); animation:drop .8s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(var(--i) * 55ms + 150ms); }
 @keyframes drop { to { opacity:1; transform:none; } }
+h1.fx-rise .l.done, h1.fx-drop .l.done { animation:none; transform:none; opacity:1; }
 /* A colour wave through the letters. (A gradient clipped to the whole heading's text does not reach
    the letters, because each one is its own layer so it can hop, and the name came out invisible.) */
 h1.fx-flow .l { color:var(--accent); animation:flow 4s ease-in-out infinite; animation-delay:calc(var(--i) * -140ms); }
@@ -149,7 +150,7 @@ h1.fx-flow .l.hop { color:var(--ink); }
 .win small { font:500 .75em var(--mono); color:var(--accent); letter-spacing:.06em; } .win p { margin:0; opacity:.85; }
 .c-color .win small { color:inherit; opacity:.8; }
 /* link in bio */
-.bio { min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:4rem 0 1rem; }
+.bio { min-height:100vh; min-height:100svh; display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:4rem 0 1rem; }   /* minmax(0,…): a long unbreakable name must not widen the column past the screen */
 .bio-in { width:min(calc(100% - 2.4rem),34rem); margin:0 auto; text-align:center; position:relative; z-index:2; }
 .bio .avatar { width:6.4rem; height:6.4rem; margin:0 auto 1.3rem; border-radius:50%; display:grid; place-items:center; font:var(--dw) 1.75em var(--display); letter-spacing:-.02em; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:var(--on-accent); box-shadow:0 0 0 6px color-mix(in srgb,var(--bg) 70%,transparent); }
 .bio h1 { font-size:calc(clamp(2.2rem,8vw,3.8rem) * var(--scale)); margin-bottom:.7rem; }
