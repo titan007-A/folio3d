@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free 3D assets for your website · Folio3D</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Free 3D models for portfolios and landing pages. See each one live, download the .glb, or copy a snippet that puts it spinning on your page. CC0, no account, no credit needed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folio3D">
+<meta property="og:url" content="https://folio3d-three.vercel.app/assets">
+<meta property="og:title" content="Free 3D assets you can copy and paste">
+<meta property="og:description" content="Small 3D models for the web. Download the .glb or copy a ready snippet. CC0, no credit needed.">
+<meta property="og:image" content="https://folio3d-three.vercel.app/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0717">
+<script src="/insights.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/assets.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<a class="skip" href="#library">Skip to the models</a>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Folio3D home"><img src="/favicon.svg" alt="" width="30" height="30"><b>Folio<span>3D</span></b><i>Assets</i></a>
+  <nav aria-label="Page">
+    <a href="#library">Models</a>
+    <a href="#use">How to use</a>
+    <a href="#licence">Licence</a>
+    <a class="pill" href="/"><span class="wide">Portfolio builder</span><span class="narrow">Builder</span></a>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker"><span class="dot"></span> Free 3D assets · CC0</p>
+    <h1>3D models you can <span class="grad">copy and paste.</span></h1>
+    <p class="lede">Small models made for portfolios and landing pages. See each one live, download the file, or copy a snippet that puts it spinning on your page.</p>
+    <div class="cta">
+      <a class="btn primary" href="#library">Browse the models</a>
+      <a class="btn" id="zip" href="/assets/folio3d-assets.zip" download>Download all (.zip)</a>
+    </div>
+    <ul class="facts" id="facts" aria-label="In short">
+      <li><b id="f-count">34</b> models</li>
+      <li><b id="f-size">3 MB</b> in total</li>
+      <li><b>0</b> sign-ups, credits or fees</li>
+    </ul>
+  </div>
+  <div class="hero-show">
+    <div class="orbit" aria-hidden="true"><i></i><i></i></div>
+    <button class="stage hero-stage" id="hero-stage" type="button"><img alt="" width="480" height="480"><canvas aria-hidden="true"></canvas></button>
+    <div class="hero-tag"><span id="hero-name">Rocket</span><button class="btn small" id="hero-next" type="button">Show another</button></div>
+  </div>
+</section>
+
+<section id="library" aria-labelledby="lib-title">
+  <div class="bar">
+    <h2 id="lib-title">The models</h2>
+    <label class="search"><span class="sr">Search the models</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="q" type="search" placeholder="Search: rocket, code, music…" autocomplete="off" spellcheck="false">
+    </label>
+    <button class="btn small toggle" id="spin" type="button" aria-pressed="true">Motion: on</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <p class="count" id="count" role="status" aria-live="polite"></p>
+  <p class="notice" id="nogl" hidden>This browser cannot show 3D right now, so the models appear as pictures. Downloads and snippets work as usual.</p>
+  <ul class="grid" id="grid"></ul>
+  <p class="empty" id="empty" hidden>Nothing matches that. <button class="link" id="clear" type="button">Show everything</button></p>
+  <noscript><p class="notice">The gallery needs JavaScript. You can still <a href="/assets/folio3d-assets.zip">download every model as one .zip</a>.</p></noscript>
+</section>
+
+<section id="use" aria-labelledby="use-title">
+  <h2 id="use-title">How to use one</h2>
+  <ol class="steps">
+    <li><b>Pick</b><p>Every card is the real model. Drag it to turn it around, open it to try colours.</p></li>
+    <li><b>Copy</b><p>Press <em>Copy snippet</em>. You get one block of HTML: a box, an import map and a short script.</p></li>
+    <li><b>Paste</b><p>Put it anywhere in your page's <code>&lt;body&gt;</code>. It loads three.js from a CDN and the model from this site.</p></li>
+  </ol>
+  <div class="notes">
+    <div>
+      <h3>Good to know</h3>
+      <ul>
+        <li>Each file is glTF 2.0 binary (<code>.glb</code>), so it also opens in Blender, Unity, Godot, Spline and React Three Fiber.</li>
+        <li>Every model is centred on 0, 0, 0 and its longest side is 1 unit.</li>
+        <li>The main material is named <code>Primary</code>. Change its colour and the model matches your site.</li>
+        <li>Two snippets on one page? Keep only one <code>&lt;script type="importmap"&gt;</code>.</li>
+        <li>Want your own copy? Download the <code>.glb</code>, host it next to your page, and change the address in the snippet.</li>
+        <li>The whole list is one file: <a href="/assets/manifest.json">manifest.json</a>.</li>
+      </ul>
+    </div>
+    <div class="codebox">
+      <div class="codehead"><span>Already have a three.js scene?</span><button class="btn small" type="button" data-copy-el="quick">Copy</button></div>
+      <pre tabindex="0"><code id="quick">import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+new GLTFLoader().load(
+  "https://folio3d-three.vercel.app/assets/models/rocket.glb",
+  (gltf) =&gt; scene.add(gltf.scene)
+);</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="licence" aria-labelledby="lic-title">
+  <div class="licence">
+    <span class="stamp" aria-hidden="true">CC0</span>
+    <div>
+      <h2 id="lic-title">Free means free</h2>
+      <p>We made every model here from code, so they are ours to give away. They are released as <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0 1.0</a>, a public domain dedication: use them in personal or paid work, change them, sell what you make. No credit needed.</p>
+      <p><a href="/assets/models/LICENSE-ASSETS.md">Read the licence file</a></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Part of <a href="/">Folio3D</a>, the 3D portfolio builder. <a href="https://github.com/titan007-A/folio3d" rel="noopener">Source on GitHub</a></p>
+</footer>
+
+<dialog id="detail" aria-labelledby="d-name">
+  <button class="close" id="d-close" type="button" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+  <div class="d-grid">
+    <div class="d-view" id="d-view" data-bg="dark">
+      <img id="d-img" alt="" width="480" height="480">
+      <canvas id="d-canvas" tabindex="0" role="img"></canvas>
+      <p class="d-hint" id="d-hint">Drag to turn · arrow keys work too</p>
+    </div>
+    <div class="d-side">
+      <p class="kicker" id="d-cat"></p>
+      <h2 id="d-name"></h2>
+      <ul class="tags" id="d-tags" aria-label="Tags"></ul>
+      <dl class="stats">
+        <div><dt>File size</dt><dd id="d-size"></dd></div>
+        <div><dt>Triangles</dt><dd id="d-tris"></dd></div>
+        <div><dt>Parts</dt><dd id="d-parts"></dd></div>
+        <div><dt>Format</dt><dd>.glb</dd></div>
+      </dl>
+      <fieldset class="pick" id="d-colours">
+        <legend>Colour</legend>
+        <div class="swatches" id="d-swatches"></div>
+      </fieldset>
+      <fieldset class="pick">
+        <legend>Background</legend>
+        <div class="swatches" id="d-bgs"></div>
+      </fieldset>
+      <div class="d-actions">
+        <a class="btn primary" id="d-download" download>Download .glb</a>
+        <button class="btn" id="d-copy" type="button">Copy snippet</button>
+      </div>
+      <div class="codebox">
+        <div class="codehead">
+          <div class="tabs" role="tablist" aria-label="Snippet type" id="d-tabs"></div>
+        </div>
+        <pre tabindex="0" id="d-pre" role="tabpanel"><code id="d-code"></code></pre>
+      </div>
+      <p class="fine" id="d-note"></p>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/assets/assets.js"></script>
+</body>
+</html>
