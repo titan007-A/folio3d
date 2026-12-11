@@ -37,6 +37,12 @@ The builder is a row of steps beside a large live preview, which can be shown as
 
 Each portfolio ends with a small "Made with Folio3D" link back to the builder. It is on by default and can be switched off in the Extras step.
 
+## Free 3D models
+
+[/assets](https://folio3d-three.vercel.app/assets) holds 34 small 3D models anyone can use on any site, not only in Folio3D: a laptop, a rocket, a paper plane, planets, symbols, abstract shapes and more. Each one can be turned in the browser, downloaded as a `.glb` file, or added to a page with the copy-and-paste snippet shown under it. All of them download together as one zip.
+
+Every model here is made from code in `tools/models.mjs` (no scans or bought files) and released under CC0, so it can be used anywhere without credit. `node tools/make-models.cjs` builds them again: each model becomes `assets/models/<id>.glb`, gets a picture in `assets/thumbs/`, and is listed in `assets/manifest.json` and the zip. It needs Playwright with Chromium; `node tools/make-models.cjs rocket gem` redoes only those two.
+
 ## How it is put together
 
 ```
@@ -56,6 +62,8 @@ lib/portfolio.js                      what both functions accept as a portfolio 
 vercel.json                           sends /s/<id> to api/s.js
 vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged
 og.jpg, og-share.jpg                  the pictures shown when the builder or a share link is posted in a chat
+assets/                               the free 3D models page (assets.js, viewer.js), the models, their pictures, manifest and zip
+tools/models.mjs, make-models.cjs     the models as code, and the script that builds the files from it
 ```
 
 The builder used to be at `/`. The landing page sends a link that carries a query or an unknown `#` on to `/build` with all of it; a plain `?ref=...` (the "Made with Folio3D" link uses `?ref=badge`) stays on the landing page. `/build?start=ai`, `?start=github` and `?look=Brutal` open the builder at that step or with that look.

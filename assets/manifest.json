@@ -604,17 +604,18 @@
    ],
    "file": "models/paper-plane.glb",
    "thumb": "thumbs/paper-plane.webp",
-   "bytes": 4596,
-   "triangles": 4,
-   "meshes": 4,
+   "bytes": 57980,
+   "triangles": 2272,
+   "meshes": 11,
    "size": [
     1,
-    0.812,
-    0.699
+    0.938,
+    0.564
    ],
    "materials": [
     "Fold",
-    "Primary"
+    "Primary",
+    "Trail"
    ],
    "recolor": true
   },

@@ -405,17 +405,35 @@ function gameController() {
 
 function paperPlane() {
   const M = kit(), g = group("PaperPlane");
-  const N = [0, 0, 0.95], L = [-0.5, 0.14, -0.5], R = [0.5, 0.14, -0.5], CL = [-0.07, 0.1, -0.5], CR = [0.07, 0.1, -0.5], K = [0, -0.2, -0.46];
-  const tri = (name, a, b, c, mat) => {
+  // A folded dart: two wings lifted a little, two keel panels under the centre fold, all with
+  // the thickness of a sheet so the edges catch the light.
+  const N = [0, 0.02, 0.95], L = [-0.52, 0.2, -0.48], R = [0.52, 0.2, -0.48], CL = [-0.06, 0.08, -0.5], CR = [0.06, 0.08, -0.5], K = [0, -0.22, -0.46];
+  const T = 0.012;
+  const sheet = (name, a, b, c, mat) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), C = new THREE.Vector3(...c);
+    const n = new THREE.Vector3().subVectors(B, A).cross(new THREE.Vector3().subVectors(C, A)).normalize().multiplyScalar(T / 2);
+    const [a1, b1, c1] = [A, B, C].map((v) => v.clone().add(n)), [a2, b2, c2] = [A, B, C].map((v) => v.clone().sub(n));
+    const faces = [[a1, b1, c1], [a2, c2, b2], [a1, a2, b2], [a1, b2, b1], [b1, b2, c2], [b1, c2, c1], [c1, c2, a2], [c1, a2, a1]];
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); geo.computeVertexNormals();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(faces.flat().flatMap((v) => [v.x, v.y, v.z]), 3));
+    geo.computeVertexNormals();
     g.add(mesh(name, geo, mat));
   };
-  const paper = M("Primary", "cream", { side: THREE.DoubleSide, roughness: 0.6 }), fold = M("Fold", 0xc9bdf0, { side: THREE.DoubleSide, roughness: 0.6 });
-  tri("WingLeft", N, CL, L, paper); tri("WingRight", N, R, CR, paper);
-  tri("KeelLeft", N, K, CL, fold); tri("KeelRight", N, CR, K, fold);
-  g.rotation.set(0.75, 2.0, 0);
-  const wrap = group("PaperPlaneRoot", g); wrap.rotation.z = 0.4;
+  const paper = M("Primary", "cream", { roughness: 0.55 }), fold = M("Fold", 0xc9bdf0, { roughness: 0.6 });
+  sheet("WingLeft", N, CL, L, paper); sheet("WingRight", N, R, CR, paper);
+  sheet("KeelLeft", N, K, CL, fold); sheet("KeelRight", N, CR, K, fold);
+  // The flight so far: a dashed swoosh from the tail, each dash thinner than the one before.
+  const path = new THREE.CatmullRomCurve3([[0, 0.06, -0.62], [0.08, 0.04, -0.92], [0.3, -0.02, -1.18], [0.62, -0.06, -1.3]].map((v) => new THREE.Vector3(...v)));
+  const trail = M("Trail", "violet", { roughness: 0.4 }), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7, b = a + 0.085, r = 0.022 * (1 - a * 0.6);
+    const p0 = path.getPoint(a), p1 = path.getPoint(b), len = p0.distanceTo(p1);
+    const dash = mesh("TrailDash", new THREE.CapsuleGeometry(r, Math.max(len - 2 * r, 0.001), 4, 10), trail, p0.clone().lerp(p1, 0.5).toArray());
+    dash.quaternion.setFromUnitVectors(up, p1.clone().sub(p0).normalize());
+    g.add(dash);
+  }
+  g.rotation.set(0.95, 2.35, 0.15);
+  const wrap = group("PaperPlaneRoot", g); wrap.rotation.z = 0.35;
   return wrap;
 }
 
