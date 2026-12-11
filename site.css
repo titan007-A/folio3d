@@ -20,6 +20,14 @@ a { color:inherit; }
 .bg-mesh i:nth-child(2) { background:var(--accent2); right:-20vmax; top:20vh; animation-duration:28s; animation-delay:-8s; }
 .bg-mesh i:nth-child(3) { background:color-mix(in srgb,var(--accent) 50%,var(--accent2)); left:20vw; bottom:-30vmax; animation-duration:34s; animation-delay:-15s; }
 @keyframes drift { to { transform:translate(12vmax,8vmax) scale(1.25); } }
+/* nebula: two slow clouds of colour and two layers of tiny stars that brighten and fade */
+.bg-nebula { background:radial-gradient(120vmax 90vmax at 50% 45%, color-mix(in srgb,var(--accent2) 9%,var(--bg)), var(--bg) 70%); }
+.bg-nebula i { position:absolute; width:70vmax; height:48vmax; border-radius:50%; filter:blur(80px); opacity:.24; animation:drift 40s ease-in-out infinite alternate; }
+.bg-nebula i:nth-child(1) { background:var(--accent); left:-20vmax; top:-14vmax; rotate:-20deg; }
+.bg-nebula i:nth-child(2) { background:var(--accent2); right:-24vmax; bottom:-14vmax; rotate:15deg; animation-duration:52s; animation-delay:-20s; }
+.bg-nebula s { position:absolute; inset:0; background-image:radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 34% 72%, #fffc, transparent), radial-gradient(1.2px 1.2px at 58% 26%, #fff, transparent), radial-gradient(1px 1px at 77% 61%, #fffb, transparent), radial-gradient(1.6px 1.6px at 90% 12%, #fff, transparent), radial-gradient(1px 1px at 6% 84%, #fffa, transparent), radial-gradient(1.2px 1.2px at 46% 48%, #fffd, transparent), radial-gradient(1px 1px at 66% 90%, #fff, transparent); background-size:340px 340px; animation:twinkle-bg 7s ease-in-out infinite alternate; }
+.bg-nebula s:last-child { background-size:530px 530px; background-position:130px 80px; animation-delay:-3.5s; }
+@keyframes twinkle-bg { from { opacity:.2; } to { opacity:.75; } }
 
 /* nav */
 nav.top { position:fixed; top:0; left:0; right:0; z-index:8; display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem clamp(1.2rem,5vw,3rem); font-size:.92em; }
@@ -67,6 +75,16 @@ h1.fx-outline .l:hover, h1.fx-outline .l.hop { color:var(--accent); -webkit-text
 h1.fx-type .l { opacity:0; } h1.fx-type .l.on { opacity:1; }
 h1.fx-type::after { content:""; display:inline-block; width:.06em; height:.8em; background:var(--accent); margin-left:.08em; animation:blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity:0; } }
+/* stardust: letters fly in from scattered specks of light, then twinkle now and then */
+h1.fx-stardust .l { opacity:0; animation:stardust 1.5s cubic-bezier(.16,1,.3,1) forwards; animation-delay:calc(var(--i) * 45ms + 200ms); }
+@keyframes stardust { 0% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(.15) rotate(var(--dr)); filter:blur(10px); }
+  35% { opacity:.9; filter:blur(4px); text-shadow:0 0 .45em var(--accent); } 100% { opacity:1; transform:none; filter:none; text-shadow:0 0 0 transparent; } }
+h1.fx-stardust .l.done { opacity:1; animation:twinkle 6s ease-in-out infinite; animation-delay:calc(var(--i) * -.37s); }
+@keyframes twinkle { 50% { color:color-mix(in srgb,var(--accent) 24%,var(--ink)); } }
+/* gravity: letters start squeezed into the middle of the name and stretched thin, then spring out to their places */
+h1.fx-gravity .l { opacity:0; animation:gravity 1.3s cubic-bezier(.2,.9,.25,1.12) forwards; animation-delay:calc(var(--i) * 30ms + 150ms); }
+@keyframes gravity { 0% { opacity:0; transform:translateX(var(--pull)) scale(3.2,.12); filter:blur(8px); } 45% { opacity:1; filter:blur(2px); } 100% { opacity:1; transform:none; filter:none; } }
+h1.fx-stardust .l.done.hop, h1.fx-gravity .l.done.hop { opacity:1; }
 h1 .l.hop { animation:hop .55s cubic-bezier(.3,1.6,.5,1) !important; color:var(--accent); }
 h1.fx-flow .l.hop { color:var(--ink); }
 @keyframes hop { 0% { transform:none; } 40% { transform:translateY(-.22em) rotate(-8deg) scale(1.12); } 100% { transform:none; } }
@@ -188,10 +206,11 @@ footer a:hover { color:var(--accent); }
 .cur.ring { width:38px; height:38px; border-radius:50%; border:2px solid #fff; mix-blend-mode:difference; transition:width .2s, height .2s, background .2s; }
 .cur.ring.big { width:74px; height:74px; background:#fff; }
 .cur.emoji { font-size:28px; line-height:1; }
+.cur.comet { border-radius:50%; transition:scale .2s; } .cur.comet.big { scale:2.2; }
 .cur.blob { width:46px; height:46px; border-radius:50%; background:var(--accent); opacity:.35; filter:blur(6px); }
 .hide-cursor, .hide-cursor * { cursor:none !important; }
 .bit { position:fixed; z-index:98; pointer-events:none; left:0; top:0; }
-@media (prefers-reduced-motion:reduce) { [data-a] { opacity:1; transform:none; filter:none; -webkit-mask:none; mask:none; transition:none; } html { scroll-behavior:auto; } .marquee div, .bg-mesh i, h1 .l { animation:none !important; transform:none !important; opacity:1 !important; } }
+@media (prefers-reduced-motion:reduce) { [data-a] { opacity:1; transform:none; filter:none; -webkit-mask:none; mask:none; transition:none; } html { scroll-behavior:auto; } .marquee div, .bg-mesh i, .bg-nebula i, .bg-nebula s, h1 .l { animation:none !important; transform:none !important; opacity:1 !important; } }
 
 /* optional extras */
 /* playable name: the letters can be picked up and thrown (moved with translate and rotate, so the intro and the hop still work) */
