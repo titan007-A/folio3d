@@ -33,6 +33,7 @@ export const DEFAULT_THEME = {
   entrance: "fade-up", speed: 60, hero: "left", headfx: "rise", backdrop: "mesh", nav: "glass", progress: true,
   scene: "shapes", shape: "mix", material: "flat", density: 40, sceneSpeed: 100, scenePos: "center", sceneMouse: true,
   cursor: "ring", emoji: "✨", click: "confetti", work: "grid", marqueeTilt: -2, order: SECTIONS, hide: [], badge: true,
+  playName: false, card: false,          // optional extras: a name visitors can throw around, and a card they can turn over and save
 };
 
 // ---------- reading the data safely ----------
@@ -46,7 +47,7 @@ export function cleanTheme(t = {}) {
   const d = DEFAULT_THEME, out = {};
   for (const k of ["bg", "ink", "accent", "accent2"]) out[k] = hex(t[k], d[k]);
   for (const k of Object.keys(OPTIONS)) out[k] = pick(t[k], k);
-  for (const k of ["heavy", "upper", "tilt", "magnetic", "progress", "sceneMouse", "badge"]) out[k] = typeof t[k] === "boolean" ? t[k] : d[k];
+  for (const k of ["heavy", "upper", "tilt", "magnetic", "progress", "sceneMouse", "badge", "playName", "card"]) out[k] = typeof t[k] === "boolean" ? t[k] : d[k];
   out.display = DISPLAY_FONTS[t.display] ? t.display : d.display;
   out.customDisplay = fontName(t.customDisplay);
   out.body = BODY_FONTS.includes(t.body) ? t.body : d.body;
@@ -179,10 +180,12 @@ function buildPage(d, t, root) {
         links.map((l) => el("a", { class: "btn", href: l.url, target: "_blank", rel: "noopener", text: l.label }))), 1))),
   };
   for (const s of shown) {
+    if (s === "contact" && t.card) root.append(pocketCard(d, { mail, links, anim }));
     const node = make[s]();
     if (s === "marquee") node.style.setProperty("--tilt", `${t.marqueeTilt}deg`);
     root.append(node);
   }
+  if (t.card && !shown.includes("contact")) root.append(pocketCard(d, { mail, links, anim }));
   root.append(el("footer", {}, `© ${new Date().getFullYear()} ${d.name || ""}`,
     t.badge && el("span", {}, "  ·  ", el("a", { href: `${HOME}?ref=badge`, target: "_blank", rel: "noopener", text: "Made with Folio3D" }))));
 }
@@ -203,6 +206,7 @@ function buildBio(d, t, root, { mail, links, projects, anim }) {
     el("p", { class: "kicker", text: [d.role, d.location].filter(Boolean).join("  ·  ") }),
     el("p", { class: "tagline", text: d.tagline }),
     el("div", { class: "bio-links" }, buttons.map((b, i) => anim(b, i % 4))))));
+  if (t.card) root.append(pocketCard(d, { mail, links, anim }));
   root.append(el("footer", {}, `© ${new Date().getFullYear()} ${d.name || ""}`,
     t.badge && el("span", {}, "  ·  ", el("a", { href: `${HOME}?ref=badge`, target: "_blank", rel: "noopener", text: "Made with Folio3D" }))));
 }
@@ -477,6 +481,220 @@ function interactions(root, t, off) {
   }));
 }
 
+// ---------- optional extras ----------
+// A visiting card in 3D: it leans towards the pointer and turns over when pressed. Visitors can save the
+// person as a contact (a .vcf file made here, nothing is sent anywhere) and pass the page on.
+const initialsOf = (name) => (name || "").trim().split(/\s+/).slice(0, 2).map((w) => Array.from(w)[0] || "").join("").toUpperCase() || "✦";
+const bare = (url) => url.replace(/^mailto:/i, "").replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+function pocketCard(d, { mail, links, anim }) {
+  const name = d.name || "Your name", where = [d.role, d.location].filter(Boolean).join("  ·  ");
+  const lines = [mail && ["Email", bare(mail)], ...links.map((l) => [l.label, bare(l.url)])].filter(Boolean).slice(0, 4);
+  const card = el("div", { class: "pc", role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": `${name}'s card. Press to turn it over.` },
+    el("div", { class: "pc-face pc-front" },
+      el("div", { class: "pc-mark", "aria-hidden": "true", text: initialsOf(d.name) }),
+      el("div", { class: "pc-id" }, el("b", { text: name }), where && el("span", { text: where })),
+      el("small", { class: "pc-turn", "aria-hidden": "true", text: "Turn over ↻" }), el("i", { class: "pc-shine" })),
+    el("div", { class: "pc-face pc-back" },
+      lines.length ? el("ul", {}, lines.map(([k, v]) => el("li", {}, el("small", { text: k }), el("span", { text: v })))) : el("p", { text: d.tagline || where || name }),
+      el("b", { text: name }), el("i", { class: "pc-shine" })));
+  return el("section", { id: "card", class: "pocket" }, el("div", { class: "wrap" },
+    anim(el("h2", {}, "Take my ", el("span", { text: "card" }))),
+    anim(el("div", { class: "pc-stage" }, el("div", { class: "pc-float" }, card)), 1),
+    anim(el("div", { class: "btns" },
+      el("button", { class: "btn solid", type: "button", "data-pc": "save", text: "Save my contact" }),
+      el("button", { class: "btn", type: "button", "data-pc": "share", text: "Share this page" })), 2),
+    el("p", { class: "pc-note", role: "status" })));
+}
+function vcard(d, page) {
+  const esc = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1").trim();
+  const words = (d.name || "").trim().split(/\s+/).filter(Boolean), family = words.length > 1 ? words.pop() : "";
+  const mail = safeUrl(d.email).replace(/^mailto:/i, "");
+  const urls = [page, ...(d.links || []).map((l) => safeUrl(l.url)).filter((u) => /^https?:/i.test(u))].filter(Boolean).slice(0, 6);
+  return ["BEGIN:VCARD", "VERSION:3.0", `N:${esc(family)};${esc(words.join(" "))};;;`, `FN:${esc(d.name)}`,
+    d.role && `TITLE:${esc(d.role)}`, mail && `EMAIL;TYPE=INTERNET:${esc(mail)}`, ...urls.map((u) => `URL:${esc(u)}`),
+    d.tagline && `NOTE:${esc(d.tagline)}`, "END:VCARD"].filter(Boolean).join("\r\n") + "\r\n";
+}
+function playCard(root, d, off) {
+  const box = root.querySelector(".pocket"), card = box?.querySelector(".pc");
+  if (!card) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, stage = box.querySelector(".pc-stage"), note = box.querySelector(".pc-note");
+  const online = /^https?:$/.test(location.protocol), framed = window.parent !== window;
+  const say = (text) => { note.textContent = text; };
+  const turn = () => { const back = !card.classList.contains("back"); card.classList.toggle("back", back); card.setAttribute("aria-pressed", back); };
+  off(on(card, "click", turn));
+  off(on(card, "keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); turn(); } }, {}));
+  if (!calm) {
+    off(on(stage, "pointermove", (e) => {
+      const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      stage.classList.add("live");
+      card.style.setProperty("--ry", `${x * 26}deg`); card.style.setProperty("--rx", `${-y * 20}deg`);
+      card.style.setProperty("--mx", `${(x + 0.5) * 100}%`); card.style.setProperty("--my", `${(y + 0.5) * 100}%`);
+    }));
+    const rest = () => { stage.classList.remove("live"); for (const k of ["--rx", "--ry"]) card.style.removeProperty(k); };
+    for (const type of ["pointerleave", "pointercancel", "pointerup"]) off(on(stage, type, (e) => { if (type !== "pointerup" || e.pointerType !== "mouse") rest(); }));
+  }
+  const share = box.querySelector('[data-pc="share"]');
+  if (!online) share.remove();                                   // a file opened from a disk has no address worth passing on
+  else if (!navigator.share) share.textContent = "Copy the link";
+  off(on(box, "click", async (e) => {
+    const what = e.target.closest?.("[data-pc]")?.dataset.pc;
+    if (what === "save") {
+      const a = el("a", { href: URL.createObjectURL(new Blob([vcard(d, online && !framed ? location.href : "")], { type: "text/vcard" })),
+        download: `${(d.name || "contact").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "contact"}.vcf` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      say("Saved as a contact file. Open it to add it to your contacts.");
+    } else if (what === "share") {
+      if (framed) return say("This works on the finished page, not inside a preview.");
+      const page = { title: document.title, url: location.href };
+      try {
+        if (navigator.share) await navigator.share(page);
+        else { await navigator.clipboard.writeText(page.url); say("Link copied."); }
+      } catch (err) { if (err?.name !== "AbortError") say("Could not share from this browser. Copy the address from the address bar."); }
+    }
+  }));
+}
+
+// A name visitors can play with: every letter can be picked up, thrown, and left in a heap at the bottom
+// of the first screen. A letter never leaves its place in the line, so the heading's layout stays as it
+// was; it is moved with the CSS translate and rotate properties, which add to the transforms the intro
+// and the hop already use. With reduced motion there is no throwing: a letter stays where it is put down.
+function playName(root, off) {
+  const hero = root.querySelector("section.hero, section.bio"), h1 = hero?.querySelector("h1");
+  const nodes = h1 ? [...h1.querySelectorAll(".l")] : [];
+  if (!nodes.length) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const back = el("button", { type: "button", text: "Put my name back", hidden: "hidden" });
+  const hint = el("p", { class: "toy-hint" }, el("span", { text: calm ? "Drag the letters of my name" : "Grab a letter and throw it" }), back);
+  h1.classList.add("toy"); hero.append(hint);
+  const bodies = nodes.map((node) => ({ node, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, hx: 0, hy: 0, w: 0, h: 0, free: false, held: false, homing: false }));
+  let W = 0, H = 0, raf = 0, last = 0;
+  // Where each letter sits in the line, from layout boxes (transforms do not change those).
+  const measure = () => {
+    W = hero.clientWidth; H = hero.clientHeight - hint.offsetHeight - 24;
+    for (const b of bodies) {
+      let x = 0, y = 0;
+      for (let p = b.node; p && p !== hero; p = p.offsetParent) { x += p.offsetLeft; y += p.offsetTop; }
+      b.w = b.node.offsetWidth; b.h = b.node.offsetHeight; b.hx = x + b.w / 2; b.hy = y + b.h / 2;
+    }
+  };
+  const draw = (b) => {
+    b.node.style.translate = b.free ? `${b.x.toFixed(1)}px ${b.y.toFixed(1)}px` : "";
+    b.node.style.rotate = b.free && b.a ? `${b.a.toFixed(3)}rad` : "";
+  };
+  const keepIn = (b, bounce) => {
+    const hw = b.w / 2, hh = b.h * 0.36;                      // the glyph is shorter than its line box
+    let cx = b.hx + b.x, cy = b.hy + b.y, hit = false;
+    if (cx < hw) { cx = hw; if (b.vx < 0) b.vx *= -bounce; hit = true; } else if (cx > W - hw) { cx = W - hw; if (b.vx > 0) b.vx *= -bounce; hit = true; }
+    if (cy < hh) { cy = hh; if (b.vy < 0) b.vy *= -bounce; } else if (cy > H - hh) {
+      cy = H - hh; b.vx *= 0.86; b.va *= 0.8;
+      b.vy = b.vy > 140 ? -b.vy * bounce : 0;
+    }
+    if (hit) b.va = -b.va * 0.6;
+    b.x = cx - b.hx; b.y = cy - b.hy;
+  };
+  // One small step of time. A letter that has lain still for a moment goes to sleep (it stops being
+  // moved, so a heap does not tremble) until something hits it hard or a letter is picked up.
+  const step = (dt) => {
+    let busy = false;
+    for (const b of bodies) {
+      b.px = b.x; b.py = b.y;
+      if (!b.free || b.held || b.asleep) continue;
+      if (b.homing) {
+        const k = 1 - Math.exp(-dt * 9);
+        b.x -= b.x * k; b.y -= b.y * k; b.a -= b.a * k;
+        if (Math.abs(b.x) + Math.abs(b.y) < 0.6) { b.free = b.homing = false; b.x = b.y = b.a = b.vx = b.vy = b.va = 0; b.node.classList.remove("free"); }
+        else busy = true;
+        continue;
+      }
+      b.vy += 2600 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt;
+      keepIn(b, 0.5);
+    }
+    const loose = bodies.filter((b) => b.free && !b.homing);
+    for (let i = 0; i < loose.length; i++) for (let j = i + 1; j < loose.length; j++) {
+      const p = loose[i], q = loose[j];
+      if ((p.asleep || p.held) && (q.asleep || q.held)) continue;
+      const dx = q.hx + q.x - p.hx - p.x, dy = q.hy + q.y - p.hy - p.y;
+      const min = (Math.min(p.w, p.h) + Math.min(q.w, q.h)) * 0.4, far = Math.hypot(dx, dy);
+      if (far >= min || far < 0.01) continue;
+      const nx = dx / far, ny = dy / far, along = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+      if (p.held) q.asleep = false; if (q.held) p.asleep = false;
+      if (along < -320) p.asleep = q.asleep = false;
+      const pFixed = p.held || p.asleep, qFixed = q.held || q.asleep, share = pFixed ? 0 : qFixed ? 1 : 0.5, push = min - far;
+      p.x -= nx * push * share; p.y -= ny * push * share; q.x += nx * push * (1 - share); q.y += ny * push * (1 - share);
+      if (along < 0) {
+        const jolt = along * (pFixed || qFixed ? 1.4 : 0.7);
+        if (!pFixed) { p.vx += nx * jolt; p.vy += ny * jolt; }
+        if (!qFixed) { q.vx -= nx * jolt; q.vy -= ny * jolt; }
+      }
+      if (!pFixed) keepIn(p, 0); if (!qFixed) keepIn(q, 0);
+    }
+    for (const b of bodies) {
+      if (!b.free || b.held || b.asleep || b.homing) continue;
+      const still = Math.hypot(b.x - b.px, b.y - b.py) < 55 * dt;      // slower than 55 px a second
+      b.rest = still ? (b.rest || 0) + dt : 0;
+      if (b.rest > 0.3) { b.asleep = true; b.vx = b.vy = b.va = 0; } else busy = true;
+    }
+    bodies.forEach(draw);
+    return busy;
+  };
+  const tidy = () => {
+    const any = bodies.some((b) => b.free);
+    h1.classList.toggle("loose", any); back.hidden = !any;
+  };
+  const loop = (now) => {
+    raf = 0;
+    let left = Math.min(0.05, (now - last) / 1000), busy = false; last = now;
+    for (; left > 0.0001; left -= 1 / 120) busy = step(Math.min(left, 1 / 120)) || busy;
+    tidy();
+    if (busy || bodies.some((b) => b.held)) raf = requestAnimationFrame(loop);
+  };
+  const wake = () => { if (!raf && !calm) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+
+  const grab = new Map();                                     // pointer id -> what it is holding
+  const at = (e) => { const r = hero.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
+  for (const b of bodies) off(on(b.node, "pointerdown", (e) => {
+    if (e.button || grab.has(e.pointerId)) return;
+    e.preventDefault(); measure();
+    const p = at(e);
+    grab.set(e.pointerId, { b, dx: b.hx + b.x - p.x, dy: b.hy + b.y - p.y, from: p, last: p, moved: 0 });
+    try { b.node.setPointerCapture(e.pointerId); } catch {}
+    for (const o of bodies) o.asleep = false, o.rest = 0;       // a heap may have been resting on this letter
+    Object.assign(b, { free: true, held: true, homing: false, vx: 0, vy: 0, va: 0 });
+    b.node.classList.add("free", "held"); h1.classList.add("loose"); back.hidden = false;
+    wake();
+  }, { passive: false }));
+  off(on(h1, "pointermove", (e) => {
+    const g = grab.get(e.pointerId);
+    if (!g) return;
+    const p = at(e), dt = Math.max(1, p.t - g.last.t) / 1000, b = g.b;
+    g.moved += Math.abs(p.x - g.last.x) + Math.abs(p.y - g.last.y);
+    b.vx = b.vx * 0.5 + ((p.x - g.last.x) / dt) * 0.5; b.vy = b.vy * 0.5 + ((p.y - g.last.y) / dt) * 0.5;
+    b.x = p.x + g.dx - b.hx; b.y = p.y + g.dy - b.hy; b.a *= 0.8; g.last = p;
+    keepIn(b, 0); if (calm) draw(b);
+  }));
+  const drop = (e) => {
+    const g = grab.get(e.pointerId);
+    if (!g) return;
+    grab.delete(e.pointerId);
+    const b = g.b, cap = (v) => Math.max(-2600, Math.min(2600, v));
+    b.held = false; b.node.classList.remove("held");
+    if (calm) { b.vx = b.vy = 0; if (g.moved < 6) { b.free = false; b.x = b.y = 0; b.node.classList.remove("free"); } draw(b); tidy(); return; }
+    if (g.moved < 6) { b.vx = rnd(-260, 260); b.vy = rnd(-900, -600); }           // a tap flicks the letter up
+    else if (performance.now() - g.last.t > 90) b.vx = b.vy = 0;                    // held still before letting go: it just drops
+    b.vx = cap(b.vx); b.vy = cap(b.vy); b.va = b.vx * 0.006 + rnd(-2, 2);
+    wake();
+  };
+  off(on(h1, "pointerup", drop)); off(on(h1, "pointercancel", drop));
+  off(on(back, "click", () => {
+    for (const b of bodies) if (b.free) { if (calm) { b.free = false; b.x = b.y = b.a = 0; b.node.classList.remove("free"); draw(b); } else { b.homing = true; b.asleep = false; } }
+    tidy(); wake();
+  }));
+  // The page was resized or the name's size changed: letters at rest are put back on the new floor.
+  const again = () => { measure(); for (const b of bodies) if (b.free && !b.held) { b.asleep = false; b.rest = 0; keepIn(b, 0); draw(b); } wake(); };
+  off(on(window, "resize", again));
+  off(() => { cancelAnimationFrame(raf); for (const b of bodies) { b.node.style.translate = b.node.style.rotate = ""; } });
+}
+
 // ---------- putting it together ----------
 function loadFonts(t) {
   document.querySelectorAll("link[data-pf]").forEach((n) => n.remove());
@@ -509,6 +727,8 @@ export function render(data, root = document.getElementById("app"), canvas = doc
   root.className = `b-${t.btnStyle} c-${t.cards} h-${t.hover}`;
   buildPage(data, t, root);
   interactions(root, t, off);
+  if (t.card) playCard(root, data, off);
+  if (t.playName) playName(root, off);
   off(startScene(canvas, t, off));
   return () => offs.splice(0).forEach((fn) => fn());
 }
