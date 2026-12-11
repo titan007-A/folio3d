@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Folio3D asset maker</title>
+<!-- Opened by tools/make-models.cjs in a headless browser. Not part of the site. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { MODELS, CATEGORIES } from "./models.mjs";
+import { Stage, DEFAULT_VIEW } from "../assets/viewer.js";
+
+const b64 = (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+
+window.list = () => ({ categories: CATEGORIES, models: MODELS.map(({ build, ...rest }) => rest) });
+
+// Drops triangles with no area (extruded shapes and lathes leave a few) and the points only they used,
+// so every normal in the file has a length of 1.
+function clean(geo) {
+  const pos = geo.attributes.position, idx = geo.index.array, keep = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < idx.length; i += 3) {
+    a.fromBufferAttribute(pos, idx[i]); b.fromBufferAttribute(pos, idx[i + 1]); c.fromBufferAttribute(pos, idx[i + 2]);
+    if (b.sub(a).cross(c.sub(a)).length() > 1e-10) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  }
+  const map = new Map(), out = new THREE.BufferGeometry();
+  for (const i of keep) if (!map.has(i)) map.set(i, map.size);
+  for (const [name, attr] of Object.entries(geo.attributes)) {
+    const arr = new Float32Array(map.size * attr.itemSize);
+    for (const [from, to] of map) for (let k = 0; k < attr.itemSize; k++) arr[to * attr.itemSize + k] = attr.array[from * attr.itemSize + k];
+    out.setAttribute(name, new THREE.BufferAttribute(arr, attr.itemSize));
+  }
+  out.setIndex(keep.map((i) => map.get(i)));
+  const n = out.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) { v.fromBufferAttribute(n, i); if (v.lengthSq() < 1e-8) v.set(0, 0, 1); v.normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  return out;
+}
+
+// Builds one model, centres it, scales its largest side to 1 and returns the .glb as base64.
+window.make = async (id) => {
+  const built = MODELS.find((m) => m.id === id).build();
+  built.updateMatrixWorld(true);
+  const seen = new Map();
+  built.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!seen.has(o.geometry)) { const g = o.geometry.clone(); g.deleteAttribute("uv"); seen.set(o.geometry, clean(mergeVertices(g, 1e-5))); }
+    o.geometry = seen.get(o.geometry);
+  });
+  const box = new THREE.Box3().setFromObject(built), size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const k = 1 / Math.max(size.x, size.y, size.z);
+  const root = new THREE.Group(); root.name = built.name + "Asset";
+  built.position.sub(centre); const holder = new THREE.Group(); holder.name = "Centre"; holder.add(built); holder.scale.setScalar(k);
+  // Bake the centring and the scale into one tidy node.
+  root.add(holder);
+  const scene = new THREE.Scene(); scene.name = built.name; scene.add(root);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
+  return { glb: b64(glb), size: [size.x * k, size.y * k, size.z * k].map((n) => +n.toFixed(3)) };
+};
+
+// Loads the written file the way a visitor's page would, counts it and takes its thumbnail.
+let stage;
+window.check = async (id, px, view = DEFAULT_VIEW) => {
+  stage ||= new Stage(1024);
+  const model = await stage.load(`../assets/models/${id}.glb`);
+  const big = document.createElement("canvas"); big.width = big.height = px * 2;
+  stage.draw(model, view, big);
+  const out = document.createElement("canvas"); out.width = out.height = px;
+  const ctx = out.getContext("2d"); ctx.imageSmoothingQuality = "high"; ctx.drawImage(big, 0, 0, px, px);
+  return { triangles: model.triangles, meshes: model.meshes, materials: [...model.materials.keys()].sort(), recolor: !!model.primary, thumb: out.toDataURL("image/webp", 0.86).split(",")[1] };
+};
+window.ready = true;
+</script>
