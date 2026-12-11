@@ -570,7 +570,7 @@ function playName(root, off) {
   let W = 0, H = 0, raf = 0, last = 0;
   // Where each letter sits in the line, from layout boxes (transforms do not change those).
   const measure = () => {
-    W = hero.clientWidth; H = hero.clientHeight - hint.offsetHeight - 24;
+    W = hero.clientWidth; H = hero.clientHeight - hint.offsetHeight - 40;       // the floor is a little above the hint line
     for (const b of bodies) {
       let x = 0, y = 0;
       for (let p = b.node; p && p !== hero; p = p.offsetParent) { x += p.offsetLeft; y += p.offsetTop; }

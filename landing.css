@@ -6,7 +6,7 @@ body { margin:0; font:17px/1.55 "DM Sans",system-ui,sans-serif; color:var(--ink)
 a { color:inherit; }
 a:focus-visible, button:focus-visible { outline:3px solid var(--accent2); outline-offset:3px; border-radius:6px; }
 h1, h2, h3 { font-family:Syne,sans-serif; font-weight:800; letter-spacing:-.035em; margin:0; }
-h1 { font-size:clamp(2.3rem,4.5vw,4rem); line-height:1; }
+h1 { font-size:clamp(2.2rem,4.1vw,3.6rem); line-height:1.02; }
 h1 em, h2 em { display:block; }
 h2 { font-size:clamp(1.7rem,3.7vw,3rem); line-height:1.04; margin-bottom:1.1rem; }
 h3 { font-size:1.25rem; letter-spacing:-.02em; line-height:1.15; }
@@ -99,10 +99,11 @@ figcaption a { grid-column:1/-1; font-size:.92rem; color:var(--sun); text-underl
 .bento .b-link { background:var(--sun); } .bento .b-card { background:var(--mint); }
 .bento p { margin:.4rem 0 1.3rem; color:var(--soft); font-size:.95rem; } .b-link p, .b-card p { color:#3d3357; }
 .bento article > :last-child { margin-top:auto; }
-.pill { display:flex; align-items:center; gap:.6rem; background:#fff; border:2px solid var(--ink); border-radius:99px; padding:.5rem .55rem .5rem 1.1rem; font:500 .92rem ui-monospace,SFMono-Regular,Menlo,monospace; max-width:100%; align-self:flex-start; }
+.pill { display:flex; align-items:center; gap:.6rem; background:#fff; border:2px solid var(--ink); border-radius:99px; padding:.5rem .55rem .5rem 1rem; font:500 .8rem ui-monospace,SFMono-Regular,Menlo,monospace; max-width:100%; align-self:flex-start; }
 .pill span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .pill b { font:700 .78rem "DM Sans",sans-serif; background:var(--ink); color:#fff; border-radius:99px; padding:.25rem .7rem; flex:none; }
-.pill.black { background:#000; color:#fff; border-color:#000; padding:.55rem 1.1rem; }
+.pill.black { background:#000; color:#fff; border-color:#000; padding:.55rem 1rem; }
+.b-link .pill { padding-right:1rem; } .b-link small { display:block; margin-top:.5rem; font-size:.8rem; font-weight:700; }
 .file { display:flex; align-items:center; gap:.7rem; font:500 .92rem ui-monospace,SFMono-Regular,Menlo,monospace; }
 .file i { width:2.3rem; height:2.9rem; border:2px solid var(--ink); border-radius:5px 12px 5px 5px; background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
 .bio { align-self:flex-start; width:7.5rem; border:2px solid var(--ink); border-radius:16px; padding:.8rem .7rem; display:grid; gap:.4rem; justify-items:center; background:#ffe3f1; }
@@ -167,7 +168,7 @@ figcaption a { grid-column:1/-1; font-size:.92rem; color:var(--sun); text-underl
   .phones figure, .phones figure:nth-child(2) { flex:0 0 min(78vw,19rem); margin-top:0; scroll-snap-align:center; }
   .ways, .duo { grid-template-columns:minmax(0,1fr); }
   .bento { grid-template-columns:minmax(0,1fr); } .bento article { min-height:0; }
-  .pill { font-size:.76rem; } .pill b { display:none; } .pill:not(.black) { padding-right:1.1rem; }
+  .pill { font-size:.76rem; }
   .nav { gap:.8rem; } .cta.small { font-size:.78rem; padding:.45rem .85rem; } .logo b { font-size:1.25rem; }
   .facts div { grid-template-columns:minmax(0,1fr); gap:.3rem; }
   .hero-go { gap:1rem; } .cta { padding:.9rem 1.4rem; font-size:1.02rem; }

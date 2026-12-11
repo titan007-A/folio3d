@@ -2,20 +2,28 @@
 
 A builder for 3D portfolio websites. You fill in your details, choose how it should look and move, and get a finished site.
 
-**Try it: https://folio3d-three.vercel.app**
+**Try it: https://folio3d-three.vercel.app** (the landing page; the builder itself is at [/build](https://folio3d-three.vercel.app/build))
 
 There is no account. The portfolio is a small JSON object. **Copy share link** saves it once and gives a short link (`/s/k7Qx2aB9c1`); the long form of the link carries it after the `#` and needs no server at all. The download is one HTML file you can host anywhere. The link can also be shown as a QR code, for a resume or a visiting card.
 
 ## What you can change
 
-| Tab | Controls |
+The builder is a row of steps beside a large live preview, which can be shown as a wide screen or as a phone.
+
+| Step | Controls |
 |---|---|
+| Start | the ways in: type it in, hand over a resume (AI), import from GitHub, or play with the looks first |
 | Content | name, role, about, skills, a moving strip of words, numbers that count up, projects (or import them from GitHub), experience, education, achievements, links, and the order of the sections |
-| Style | a full portfolio or a short link-in-bio page, 12 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
+| Look | a full portfolio or a short link-in-bio page, 12 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
 | 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars), shape, surface, amount, speed, position |
 | Motion | how the name animates, how sections arrive, card hover, 3D tilt, magnetic buttons, custom cursor, click effects |
+| Extras | two optional parts, both off unless switched on (below), and the "Made with Folio3D" link |
+| AI | resume or a description in, portfolio out; changes in plain words; a review |
+| Publish | share link, Deploy on Vercel, HTML download, QR code, visiting card, resume |
 
-**AI tab.** Upload a resume (PDF or text), paste one, or describe yourself, and it fills in the portfolio. A PDF is read in the browser with pdf.js and only its text is used; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
+**Extras.** *Playable name*: visitors can pick up the letters of the name, throw them and leave them in a heap at the bottom of the first screen; a button puts the name back. The letters are moved with the CSS `translate` and `rotate` properties, so the heading's layout and its intro animation are untouched. With reduced motion a letter simply stays where it is put down. *Pocket card*: a 3D visiting card above Contact that leans towards the pointer and turns over; visitors can save the person as a contact (a `.vcf` file made in the browser) or pass the page on. Both are part of `site.js`, so they work in the share link, the short link and the downloaded file. A portfolio made before they existed has neither.
+
+**AI step.** Upload a resume (PDF or text), paste one, or describe yourself, and it fills in the portfolio. A PDF is read in the browser with pdf.js and only its text is used; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
 
 "Surprise me" rolls a random combination. The six ready-made looks are a quicker starting point.
 
@@ -27,12 +35,14 @@ There is no account. The portfolio is a small JSON object. **Copy share link** s
 - **GitHub import** fills the projects from public repositories through GitHub's open API.
 - **AI review** lists what works and what to fix, on the visitor's own Groq key.
 
-Each portfolio ends with a small "Made with Folio3D" link back to the builder. It is on by default and can be switched off in the Style tab.
+Each portfolio ends with a small "Made with Folio3D" link back to the builder. It is on by default and can be switched off in the Extras step.
 
 ## How it is put together
 
 ```
-index.html, builder.js, builder.css   the editor
+index.html, landing.js, landing.css   the landing page; its examples are live frames of p.html, not pictures
+build/index.html, builder.js, builder.css   the builder, at /build
+looks.js                              the colour sets and ready-made looks, used by both
 p.html                                the page a share link opens, also used as the live preview
 site.js, site.css                     the runtime: data in, page and three.js scene out
 codec.js                              JSON -> deflate -> base64url, for the link
@@ -47,6 +57,8 @@ vercel.json                           sends /s/<id> to api/s.js
 vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged
 og.jpg, og-share.jpg                  the pictures shown when the builder or a share link is posted in a chat
 ```
+
+The builder used to be at `/`. The landing page sends a link that carries a query or an unknown `#` on to `/build` with all of it; a plain `?ref=...` (the "Made with Folio3D" link uses `?ref=badge`) stays on the landing page. `/build?start=ai`, `?start=github` and `?look=Brutal` open the builder at that step or with that look.
 
 `site.js` is the only part a finished portfolio needs. The download pastes it and the CSS into one file; three.js and the fonts load from a CDN.
 

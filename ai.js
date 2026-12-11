@@ -26,6 +26,7 @@ display (heading font): ${Object.keys(DISPLAY_FONTS).join(", ")}
 body (text font): ${BODY_FONTS.join(", ")}
 ${Object.entries(OPTIONS).map(([k, v]) => `${k}: ${v.join(", ")}`).join("\n")}
 heavy, upper, tilt, magnetic, progress, sceneMouse: true or false
+playName (visitors can pick up and throw the letters of the name), card (a 3D visiting card above the contact section): true or false. Leave both as they are unless the request asks for them.
 tracking -8..20, scale 75..135, radius 0..44, speed 0..100, density 5..100, sceneSpeed 0..300, marqueeTilt -6..6, emoji: one emoji
 
 Rules:
