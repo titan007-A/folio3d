@@ -86,9 +86,9 @@ h1 .l.hop { animation:hop .55s cubic-bezier(.3,1.6,.5,1) !important; color:var(-
 h1.fx-flow .l.hop { color:var(--ink); }
 @keyframes hop { 0% { transform:none; } 40% { transform:translateY(-.22em) rotate(-8deg) scale(1.12); } 100% { transform:none; } }
 
-/* buttons */
+/* buttons. No will-change here: a solid, square button on a layer of its own makes Chrome skip the 3D canvas behind it, and a button-shaped hole can be left in the scene */
 .btns { display:flex; gap:.8rem; flex-wrap:wrap; }
-.btn { display:inline-flex; align-items:center; text-decoration:none; padding:.8em 1.5em; font-weight:600; font-size:.95em; border-radius:var(--btn-r); border:2px solid var(--ink); color:var(--ink); transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s, color .25s; will-change:transform; }
+.btn { display:inline-flex; align-items:center; text-decoration:none; padding:.8em 1.5em; font-weight:600; font-size:.95em; border-radius:var(--btn-r); border:2px solid var(--ink); color:var(--ink); transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s, color .25s; }
 .btn.solid { background:var(--ink); color:var(--bg); }
 .btn:hover { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .b-brutal .btn { border-radius:0; box-shadow:5px 5px 0 var(--ink); } .b-brutal .btn:hover { box-shadow:1px 1px 0 var(--ink); translate:4px 4px; }

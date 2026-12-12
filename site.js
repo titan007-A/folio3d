@@ -1114,7 +1114,7 @@ export function render(data, root = document.getElementById("app"), canvas = doc
     "--surface": `color-mix(in srgb, ${t.ink} 8%, ${t.bg})`, "--line": `color-mix(in srgb, ${t.ink} 18%, transparent)`,
     "--display": `"${font.name}", system-ui, sans-serif`, "--body": `"${t.body}", system-ui, sans-serif`, "--mono": '"JetBrains Mono", ui-monospace, monospace',
     "--dw": font.weight, "--ls": `${t.tracking / 100}em`, "--tt": t.upper ? "uppercase" : "none", "--scale": t.scale / 100,
-    "--radius": `${t.radius}px`, "--btn-r": { pill: "99px", soft: "12px", square: "0px" }[t.buttons], "--dur": `${1500 - t.speed * 12}ms`,
+    "--radius": `${t.radius}px`, "--btn-r": { pill: "99px", soft: "12px", square: "1px" }[t.buttons], "--dur": `${1500 - t.speed * 12}ms`,
   };
   for (const [k, v] of Object.entries(vars)) css.setProperty(k, v);
   document.title = [data.name, data.role].filter(Boolean).join(" · ") || "Portfolio";
