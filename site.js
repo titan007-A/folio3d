@@ -355,7 +355,7 @@ const TRAIL = 4;
 function galaxyScene(t, wide, side, renderer, soft) {
   const group = new THREE.Group(), disc = new THREE.Group(), spin = new THREE.Group(), px = Math.min(devicePixelRatio, soft ? 0.8 : 1.5);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cream = srgb("#fff3e2"), warm = srgb("#ffcf94"), ice = srgb("#c4d9ff"), c1 = srgb(t.accent), c2 = srgb(t.accent2);
+  const cream = srgb("#fff0d8"), warm = srgb("#ffbb70"), ember = srgb("#ff8a4a"), ice = srgb("#7aa2ff"), c1 = srgb(t.accent), c2 = srgb(t.accent2), rose = c1.clone().lerp(srgb("#ff9a5c"), 0.35), violet = c1.clone().lerp(srgb("#5a4dff"), 0.6);
   const R = 9.5, TWIST = 0.74, half = R * 1.12;
   const trail = Array.from({ length: TRAIL }, () => new THREE.Vector4(99, 99, 0, 0));
   const U = { uTime: { value: 0 }, uForm: { value: calm ? 1 : 0 }, uPx: { value: px }, uDim: { value: 1 }, uWave: { value: 99 }, uWaveAt: { value: new THREE.Vector2() },
@@ -385,9 +385,11 @@ float near(vec2 p) { vec2 d = p - uPtr.xy; return exp(-dot(d, d) * .8) * uPtr.z;
   const cellOf = (x, z) => { const gx = Math.floor((x / half * 0.5 + 0.5) * G), gz = Math.floor((z / half * 0.5 + 0.5) * G); return gx < 0 || gz < 0 || gx >= G || gz >= G ? -1 : gz * G + gx; };
   const mixc = (a, b, k) => [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k];
   for (let i = 0; i < n; i++) {
-    const bulge = Math.random() < 0.13, a = Math.min(R * 1.04, bulge ? Math.abs(gauss()) * 2.1 + 0.04 : -Math.log(1 - Math.random() * cut) * hR + 0.2), x = a / R;
+    const bulge = Math.random() < 0.13, a = Math.min(R * 1.04, bulge ? Math.abs(gauss()) * 2.1 + 0.04 : -Math.log(1 - Math.random() * cut) * hR + Math.random() * 0.6), x = a / R;
     const phi = rnd(0, Math.PI * 2), je = gauss() * 0.04, jt = gauss() * (Math.random() < 0.38 ? 0.62 : 0.17);
-    const c = bulge || x < 0.16 ? mixc(warm, cream, rnd(0, 0.8)) : Math.random() < 0.7 - x * 0.4 ? mixc(cream, ice, rnd(0, 1)) : mixc(ice, c2, rnd(0.15, 0.6));
+    // gold in the middle, then rose and violet, then blue, with the accent colour out at the rim
+    const hue = x + gauss() * 0.14, dye = Math.random(), c = bulge || hue < 0.15 ? mixc(warm, cream, rnd(0, 0.7)) : dye < 0.14 ? mixc(cream, ice, rnd(0, 0.5))
+      : hue < 0.3 ? mixc(warm, rose, rnd(0.2, 1)) : hue < 0.46 ? mixc(rose, violet, rnd(0.3, 1)) : dye < 0.36 ? mixc(violet, ice, rnd(0, 0.6)) : mixc(ice, c2, rnd(0, 0.9));
     const [X, Z] = orbit(a, phi, je, jt), cell = cellOf(X, Z);
     if (cell >= 0) { light[cell] += 1; if (a > 1.6) { arms[cell] += 1; if (i % 3 === 0) spots.push(X, Z, cell); } }
     if (i < live) {
@@ -406,7 +408,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
   float lit = min(w * 1.6 + k.z * 1.6 + by * .6, 1.6) * (.15 + .85 * smoothstep(.5, 3., aA));   // the core is bright enough already
   vColor = mix(aC, uC2, min(lit * .3, .45)) * (1. + lit * .8) * uDim;                       // stirred stars take the accent colour, not plain white
-  vAlpha = (.14 + .86 * aS) * (1. + lit * .55) * f * (.3 + .7 * smoothstep(.3, 3.2, aA));   // the core is a glow, not a heap of white dots
+  vAlpha = (.14 + .86 * aS) * (1. + lit * .55) * f * (.22 + .78 * smoothstep(.3, 3.2, aA));   // the core is a glow, not a heap of white dots
   gl_PointSize = (1.05 + aS * 1.6 + lit * aS * .4) * uPx * clamp(15. / -mv.z, .8, 1.7);
 }`, DOT_FS, { ...U, uC2: { value: c2 } }), 3);
 
@@ -432,7 +434,7 @@ void main() {
   // young blue stars and pink knots stay in the arms (they are born there and do not live long)
   for (let s = 0; s < spots.length && ns < room; s += 3) {
     if (Math.random() > Math.min(1, Math.max(0, contrast[spots[s + 2]] - 0.9) / 1.2) ** 2 * 1.4) continue;
-    const knot = Math.random() > 0.95, b = Math.random() ** 3, c = knot ? mixc(c1, cream, 0.25) : mixc(ice, c2, rnd(0, 0.5)), k = knot ? 0.8 : 0.15 + 0.75 * b;
+    const knot = Math.random() > 0.92, b = Math.random() ** 3, c = knot ? mixc(c1, cream, 0.12) : mixc(ice, c2, rnd(0, 0.8)), k = knot ? 0.9 : 0.15 + 0.75 * b;
     sPos.set([spots[s] + gauss() * 0.1, 0, spots[s + 1] + gauss() * 0.1], ns * 3); sCol.set([c[0] * k, c[1] * k, c[2] * k], ns * 3); sSize[ns++] = knot ? 3 : 1.6 + b * 1.8;
   }
 
@@ -447,7 +449,7 @@ void main() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`, fragmentShader }));
     m.frustumCulled = false; return m;
   };
-  paint(wash, sheet(`${NOISE} uniform sampler2D uMap; uniform vec3 uWarm, uIce, uC1, uC2; varying vec2 vUv;
+  paint(wash, sheet(`${NOISE} uniform sampler2D uMap; uniform vec3 uWarm, uEmber, uRose, uViolet, uIce, uC1, uC2; varying vec2 vUv;
 void main() {
   vec2 p = (vUv - .5) * ${(half * 2).toFixed(3)}; float r = length(p) + 1e-4, w = r * ${TWIST};
   vec2 e = vec2(p.x * cos(w) + p.y * sin(w), p.y * cos(w) - p.x * sin(w)) / r;                  // the direction, unwound: the same all along an arm
@@ -455,21 +457,24 @@ void main() {
   vec4 m = texture2D(uMap, vUv + bend * .035);
   float clump = fbm(q * 1.7), fine = fbm(q * 5.5 + 5.), streak = fbm3(vec3(e * 4.5, r * 1.5 + bend.x * 2.));
   float body = pow(m.r, 1.5), arm = m.g * smoothstep(1.2, 3., r) * smoothstep(.1, .3, m.r);
-  vec3 c = mix(uWarm, uIce, smoothstep(.8, 4.6, r)); c = mix(c, uC2, clamp(arm * .5 + smoothstep(5., 9., r) * .25, 0., .7));
-  vec3 lit = c * body * (.85 + arm * (.7 + 4.6 * clump * clump)) * (.45 + 1.15 * streak);
-  lit += uC1 * arm * smoothstep(.5, .78, fine) * smoothstep(.42, .62, clump) * smoothstep(2., 3.4, r) * (1. - smoothstep(6.5, 8.5, r)) * .7;       // star-forming regions
+  float tone = r + (clump - .47) * min(3.2, r);                                                                           // the colours run into each other like ink, not in rings
+  vec3 c = mix(uEmber, uRose, smoothstep(.9, 2.2, tone)); c = mix(c, uViolet, smoothstep(2.2, 3.8, tone)); c = mix(c, uIce, smoothstep(3.6, 5.6, tone)); c = mix(c, uC2, smoothstep(5.2, 8.4, tone) * .75 + arm * .12);
+  c *= c * 1.25;                                                                                                    // deeper: this is light, and light adds up towards white
+  vec3 lit = c * body * (1.3 + arm * (1.5 + 7.5 * clump * clump)) * (.45 + 1.15 * streak) * (1. + 1.4 * smoothstep(3., 7., r));   // the outer arms are faint: lifted, so they carry colour too
+  lit += uC1 * arm * smoothstep(.5, .78, fine) * smoothstep(.42, .62, clump) * smoothstep(2., 3.4, r) * (1. - smoothstep(6.5, 8.5, r)) * 1.3;       // star-forming regions
   lit += uIce * arm * smoothstep(.62, .8, fbm(q * 9. + 2.)) * .16;                                                // knots of young stars
   float veins = smoothstep(.5, .72, fbm3(vec3(e * 8., r * 2.6 + bend.y * 3.)));                                     // thin feathers of dust across the disc
   float dust = clamp(m.b * (.35 + 1.3 * fine) + veins * .42 * smoothstep(.9, 2.2, r) * (1. - smoothstep(6., 8.5, r)), 0., .88);
-  lit += uWarm * (exp(-r * r * 1.6) * .22 + exp(-r * .95) * .12);                                                  // the light of the core
+  lit += uWarm * (exp(-r * r * 1.6) * .16 + exp(-r * .95) * .06);                                                  // the light of the core
   gl_FragColor = vec4(sqrt(clamp(lit * (1. - dust), 0., 1.)), 1.);
-}`, { uMap: { value: map }, uWarm: { value: warm }, uIce: { value: ice }, uC1: { value: c1 }, uC2: { value: c2 } }));
+}`, { uMap: { value: map }, uWarm: { value: warm }, uEmber: { value: ember }, uRose: { value: rose }, uViolet: { value: violet }, uIce: { value: ice }, uC1: { value: c1 }, uC2: { value: c2 } }));
   const faint = pointsOf(room, { position: sPos, aC: sCol, aS: sSize }, glowMat(`attribute vec3 aC; attribute float aS; varying vec3 vColor;
 void main() { vColor = aC; gl_Position = vec4(position.xz / ${half.toFixed(3)}, 0., 1.); gl_PointSize = aS * ${(RES / 1500).toFixed(3)} + .6; }`,
   `varying vec3 vColor; void main() { vec2 q = gl_PointCoord - .5; float d = dot(q, q) * 4.; if (d > 1.) discard; gl_FragColor = vec4(vColor * (1. - d), 0.); }`, {}), 2);
   faint.geometry.setDrawRange(0, ns); faint.material.depthTest = false;
   paint(dots, faint);
-  paint(picture, sheet(`uniform sampler2D uWash, uDots; varying vec2 vUv; void main() { vec3 g = texture2D(uWash, vUv).rgb; gl_FragColor = vec4(sqrt(1. - exp(-1.15 * (g * g + texture2D(uDots, vUv).rgb))), 1.); }`,
+  paint(picture, sheet(`uniform sampler2D uWash, uDots; varying vec2 vUv; void main() { vec3 g = texture2D(uWash, vUv).rgb, c = 1.15 * (g * g + texture2D(uDots, vUv).rgb);
+  float m = max(max(c.r, c.g), c.b) + 1e-4; c = mix(1. - exp(-c), c * (1. - exp(-m)) / m, .8 - .6 * smoothstep(.8, 3., m)); gl_FragColor = vec4(sqrt(c), 1.); }`,      // eased off before white by brightness, so bright places keep their colour
     { uWash: { value: wash.texture }, uDots: { value: dots.texture } }));
   renderer.setRenderTarget(null); map.dispose(); wash.dispose(); dots.dispose(); used.forEach((o) => o.dispose());
 
@@ -484,7 +489,7 @@ void main() { vec3 c = texture2D(uPic, vUv).rgb; c *= c; c += (c + uC2 * (.035 +
   gas.renderOrder = 1; gas.material.side = THREE.DoubleSide; gas.frustumCulled = false;
   // the core stands out of the disc: a small soft warm light
   const core = billboard(`uniform vec3 uCream, uWarm; uniform float uGlow; varying vec2 vP;
-void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), g = (exp(-r2 * 34.) * .42 + exp(-r * 4.6) * .3) * (1. - r2);
+void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), g = (exp(-r2 * 34.) * .4 + exp(-r * 4.6) * .26) * (1. - r2);
   gl_FragColor = glow(mix(uWarm, uCream, exp(-r2 * 12.)) * g * uGlow); }`,
   { uSize: { value: 2.3 }, uCream: { value: cream }, uWarm: { value: warm }, uGlow: gas.material.uniforms.uGlow }, 2);
 
@@ -502,8 +507,8 @@ void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), 
     U.uForm.value = calm ? 1 : 1 - Math.pow(1 - k, 3);                   // by the clock, eased out
     U.uTime.value = time; U.uWave.value += m.dt;
     sm = sm < 0 || calm ? scroll : sm + (scroll - sm) * (1 - Math.exp(-m.dt * 5));   // follow the scroll softly
-    // the flight: tilted below the name, then closer and more face-on, then turning away; the disc leans towards the pointer
-    disc.position.set(keyed(sm, [[0, base.x], [0.35, 0]]), keyed(sm, [[0, base.y], [0.35, wide ? -1.6 : -2.6], [1, wide ? -0.8 : -1.8]]), base.z + keyed(sm, [[0, 0], [0.35, 2.6], [1, 4.2]]));
+    // the flight: tilted below the name, then closer and more face-on, then turning away and up, so its bright core is clear of the contact text; the disc leans towards the pointer
+    disc.position.set(keyed(sm, [[0, base.x], [0.35, 0]]), keyed(sm, [[0, base.y], [0.35, wide ? -1.6 : -2.6], [0.7, wide ? -1 : -2.2], [1, wide ? 1.6 : -0.6]]), base.z + keyed(sm, [[0, 0], [0.35, 2.6], [1, 4.2]]));
     disc.rotation.set(keyed(sm, [[0, -1.1], [0.35, -0.72], [0.7, -1.3], [1, -0.95]]) + pointer.y * 0.3, pointer.x * 0.24 + sm * 1.1, 0.28 - pointer.x * 0.14);
     spin.rotation.y = -time * 0.03;
     U.uDim.value = 1 - (wide ? 0.35 : 0.6) * sstep(0.1, 0.3, sm) + (wide ? 0.15 : 0) * sstep(0.8, 1, sm);   // dimmer behind the text, most of all on a phone
@@ -533,8 +538,8 @@ void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), 
 // Real light paths, worked out once. Gravity round the hole is the same on every side (Schwarzschild, in units of its
 // radius), so a ray's path depends only on how close it was aimed. All paths go into one table when the page opens:
 // for a ray aimed b from the centre, how far from the hole it is after turning through an angle. Each pixel then looks up
-// where its ray crosses the plane of the disc, the first, second and third time, which draws the arcs over and under the
-// hole and the photon ring with no stepping at all. The gas goes round faster inside, the side coming towards us is
+// where its ray crosses the plane of the disc, the first and the second time, which draws the arcs over and under the
+// hole with no stepping at all. The gas goes round faster inside, the side coming towards us is
 // brighter and hotter (Doppler), light from deep down is dimmed. A click sends a ripple through space.
 const B_FALL = 2.598, B_MAX = 12.5, TURN = 3 * Math.PI;                 // aimed closer than B_FALL, a ray falls in
 let paths = null;
@@ -544,8 +549,8 @@ const lightPaths = () => {
   for (let x = 0; x < W; x++) {
     // both halves of the table are finest next to B_FALL, where paths change fastest
     const k = (x % 256) / 255, b = x < 256 ? B_FALL * (1 - (1 - k) ** 2) + 1e-3 : B_FALL + (B_MAX - B_FALL) * k * k + 1e-5;
-    // green: light that skims the hole piles up into a thin bright ring; blue: the glow of the gas on the dark around it
-    const s = b - B_FALL, ring = s > 0 ? half(Math.exp(-s * s * 900) * 0.6 + Math.exp(-s * 1.3) * 0.09) : 0, haze = s > 0 ? half(Math.exp(-s * 0.4) * 0.07 * (1 - sstep(3.6, 7, b))) : 0;
+    // green and blue: the glow round the hole, near and wide. It goes on inside the edge, so the shader can fade it over a pixel there
+    const s = Math.max(0, b - B_FALL), ring = half(Math.exp(-s * 1.3) * 0.09), haze = half(Math.exp(-s * 0.4) * 0.07 * (1 - sstep(3.6, 7, b)));
     let u = 0, du = 1 / b, end = -1;                                    // red: u = 1 / distance; u'' = 1.5 u^2 - u
     for (let y = 0; y < H; y++) {
       data.set([half(end < 0 ? u : end), ring, haze, 0], (y * W + x) * 4);
@@ -555,7 +560,7 @@ const lightPaths = () => {
   return (paths = { data, W, H });
 };
 function blackHoleScene(t, wide, side, renderer, soft) {
-  const group = new THREE.Group(), hole = new THREE.Group(), mouse = mouseLens(), px = Math.min(devicePixelRatio, soft ? 0.75 : wide ? 1.5 : 1.25), uPx = { value: px };
+  const group = new THREE.Group(), hole = new THREE.Group(), mouse = mouseLens(), px = Math.min(devicePixelRatio, soft ? 0.8 : wide ? 1.5 : 1.25), uPx = { value: px };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const RS = wide ? 0.6 : 0.46, BOUND = 11.6, TALL = 0.62;   // the hole's radius in scene units; the half-width of the box it is drawn in, and the box's height against its width
   const hot = srgb("#fff6ea"), c1 = srgb(t.accent), c2 = srgb(t.accent2);
@@ -599,18 +604,21 @@ void main() {
   vec3 rd = normalize((uInv * vec4(at, 1.)).xyz - uEye), L = cross(uEye, rd); float b = length(L);
   float x = (b < ${B_FALL} ? .5 + 255. * (1. - sqrt(1. - b / ${B_FALL})) : 256.5 + 255. * sqrt(min(1., (b - ${B_FALL}) / ${(B_MAX - B_FALL).toFixed(3)}))) / ${W}.;
   vec3 e1 = -rd, e2 = normalize(uEye + dot(uEye, e1) * rd);            // the plane this ray travels in
-  // where it crosses the disc's plane: after "turn", half a turn later, and a whole turn later
+  // where it crosses the disc's plane: after "turn", and half a turn later
   float turn = atan(-e1.y, e2.y), side = 1.; if (turn < 0.) { turn += TAU * .5; side = -1.; }
   vec2 dir = normalize(e2.y * e1 - e1.y * e2).xz * side;
-  ${soft ? `// the nearest gas only, worked out once: without a graphics card every line costs, taken or not
+  ${soft ? `// without a graphics card every line costs, taken or not: the gas seen round the far side is drawn plain, without its streaks
   vec3 t1 = path(x, turn), col = vec3(0.); float r = 1. / max(t1.r, 1e-3), r2 = 1. / max(path(x, turn + TAU * .5).r, 1e-3), tr = 1.;
-  bool far = r < 3. || r > 9.5; if (far) { r = r2; dir = -dir; }
-  if (r > 3. && r < 9.5) { vec4 d = disc(r, dir, L.y, 0.); col = d.rgb; tr = 1. - d.a; }` : `vec3 t1 = path(x, turn), col = vec3(0.); float tr = 1., r = 1. / max(t1.r, 1e-3), r2 = b < 7.5 ? 1. / max(path(x, turn + TAU * .5).r, 1e-3) : 99., r3 = b < 2.8 ? 1. / max(path(x, min(turn + TAU, ${TURN.toFixed(5)})).r, 1e-3) : 99.;
+  if (r > 3. && r < 9.5) { vec4 d = disc(r, dir, L.y, 0.); col = d.rgb; tr = 1. - d.a; }
+  float g2 = clamp((r2 - 3.) / 6.5, 0., 1.), q2 = 1. - g2, n2 = min(g2 * 14., 1.) * q2 * q2 * clamp((b - ${B_FALL}) * 12., 0., 1.) * .55 * uIgnite;
+  col += mix(uC2, uC1, .25 + .75 * q2) * n2 * (.75 + .16 * L.y) * uDim * tr; tr *= 1. - n2;` : `vec3 t1 = path(x, turn), col = vec3(0.); float tr = 1., r = 1. / max(t1.r, 1e-3), r2 = b < 7.5 ? 1. / max(path(x, turn + TAU * .5).r, 1e-3) : 99.;
   vec2 lod = clamp(log2(fwidth(vec2(r, r2)) * ${(256 / 6.5).toFixed(2)} + 1e-3), 0., 4.);
   if (r > 3. && r < 9.5) { vec4 d = disc(r, dir, L.y, lod.x); col = d.rgb; tr = 1. - d.a; }
-  if (r2 > 3. && r2 < 9.5) { vec4 d = disc(r2, -dir, L.y, lod.y); col += d.rgb * tr; tr *= 1. - d.a; }
-  if (r3 > 3. && r3 < 9.5) { vec4 d = disc(r3, dir, L.y, 2.); col += d.rgb * tr; }`}
-  col += (mix(uC1, uHot, .6) * t1.g + uC2 * t1.b) * uIgnite * uDim * tr;
+  if (r2 > 3. && r2 < 9.5) { vec4 d = disc(r2, -dir, L.y, lod.y) * clamp((r2 - 3.) / clamp(fwidth(r2), .3, 1.6), 0., 1.) * min(1., (9.5 - r2) * 1.5); col += d.rgb * tr; tr *= 1. - d.a; }`}
+  // light that skims the hole piles up into a thin ring at its edge, brighter where the gas comes towards us. A line thinner than a
+  // pixel would break into dashes, so it is drawn at least that wide, and dimmer to match
+  float px = fwidth(b), s = b - ${B_FALL}, wide = max(.034, px * .95), z = (s - .02) / wide;
+  col += (mix(uC1, uHot, .5) * (exp(-z * z) * (.3 + .7 * .034 / wide) * (.62 + .13 * L.y) + t1.g * smoothstep(-px, px, s)) + uC2 * t1.b * smoothstep(-px, px, s)) * uIgnite * uDim * tr;
   gl_FragColor = glow(col + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.);      // a little grain hides steps in the dark shades
 }`, { ...U, uPaths: { value: table }, uGas: { value: streaks.texture }, uSize: { value: RS * BOUND }, uMouseAt: { value: new THREE.Vector2(9, 9) }, uMouseR: { value: 0.12 }, uSpan: { value: 1 }, uHot: { value: hot }, uC1: { value: c1 }, uC2: { value: c2 } }, 2);
   lens.geometry.scale(1, TALL, 1);
