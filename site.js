@@ -609,16 +609,23 @@ void main() {
   vec2 dir = normalize(e2.y * e1 - e1.y * e2).xz * side;
   ${soft ? `// without a graphics card every line costs, taken or not: the gas seen round the far side is drawn plain, without its streaks
   vec3 t1 = path(x, turn), col = vec3(0.); float r = 1. / max(t1.r, 1e-3), r2 = 1. / max(path(x, turn + TAU * .5).r, 1e-3), tr = 1.;
-  if (r > 3. && r < 9.5) { vec4 d = disc(r, dir, L.y, 0.); col = d.rgb; tr = 1. - d.a; }
   float g2 = clamp((r2 - 3.) / 6.5, 0., 1.), q2 = 1. - g2, n2 = min(g2 * 14., 1.) * q2 * q2 * clamp((b - ${B_FALL}) * 12., 0., 1.) * .55 * uIgnite;
-  col += mix(uC2, uC1, .25 + .75 * q2) * n2 * (.75 + .16 * L.y) * uDim * tr; tr *= 1. - n2;` : `vec3 t1 = path(x, turn), col = vec3(0.); float tr = 1., r = 1. / max(t1.r, 1e-3), r2 = b < 7.5 ? 1. / max(path(x, turn + TAU * .5).r, 1e-3) : 99.;
-  vec2 lod = clamp(log2(fwidth(vec2(r, r2)) * ${(256 / 6.5).toFixed(2)} + 1e-3), 0., 4.);
+  vec4 back = vec4(mix(uC2, uC1, .25 + .75 * q2) * n2 * (.75 + .16 * L.y) * uDim, n2), d = vec4(0.);
+  // the arc over the hole passes from one crossing to the other where "turn" starts again at 0: there the second one keeps its streaks, and loses them bit by bit
+  bool far = r < 3. || r > 9.5; if (far) { r = r2; dir = -dir; }
+  if (r > 3. && r < 9.5) d = disc(r, dir, L.y, 0.);
+  if (far) { back = mix(d, back, smoothstep(.14, .26, turn)); d = vec4(0.); }
+  col = d.rgb + back.rgb * (1. - d.a); tr = (1. - d.a) * (1. - back.a);` : `vec3 t1 = path(x, turn), col = vec3(0.); float tr = 1., r = 1. / max(t1.r, 1e-3), r2 = b < 7.5 ? 1. / max(path(x, turn + TAU * .5).r, 1e-3) : 99.;
+  // how fast r changes from pixel to pixel picks the texture's level. Where "turn" starts again at 0 the two crossings trade places, which is
+  // not a change of the gas: so the same is measured on a pair that trades places elsewhere, and the smaller one is right
+  bool late = turn > TAU * .25; vec4 w = fwidth(vec4(r, r2, late ? r : r2, late ? r2 : r)); vec2 fw = min(w.xy, late ? w.zw : w.wz), lod = clamp(log2(fw * ${(256 / 6.5).toFixed(2)} + 1e-3), 0., 4.);
   if (r > 3. && r < 9.5) { vec4 d = disc(r, dir, L.y, lod.x); col = d.rgb; tr = 1. - d.a; }
-  if (r2 > 3. && r2 < 9.5) { vec4 d = disc(r2, -dir, L.y, lod.y) * clamp((r2 - 3.) / clamp(fwidth(r2), .3, 1.6), 0., 1.) * min(1., (9.5 - r2) * 1.5); col += d.rgb * tr; tr *= 1. - d.a; }`}
+  if (r2 > 3. && r2 < 9.5) { vec4 d = disc(r2, -dir, L.y, lod.y) * clamp((r2 - 3.) / clamp(fw.y, .02, 1.6), 0., 1.); col += d.rgb * tr; tr *= 1. - d.a; }`}
   // light that skims the hole piles up into a thin ring at its edge, brighter where the gas comes towards us. A line thinner than a
   // pixel would break into dashes, so it is drawn at least that wide, and dimmer to match
   float px = fwidth(b), s = b - ${B_FALL}, wide = max(.034, px * .95), z = (s - .02) / wide;
   col += (mix(uC1, uHot, .5) * (exp(-z * z) * (.3 + .7 * .034 / wide) * (.62 + .13 * L.y) + t1.g * smoothstep(-px, px, s)) + uC2 * t1.b * smoothstep(-px, px, s)) * uIgnite * uDim * tr;
+  vec2 rim = abs(vP) / vec2(1., ${TALL}); col *= 1. - smoothstep(.7, 1., max(rim.x, rim.y));      // the gas thins out before the edge of the box, so the box never shows
   gl_FragColor = glow(col + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.);      // a little grain hides steps in the dark shades
 }`, { ...U, uPaths: { value: table }, uGas: { value: streaks.texture }, uSize: { value: RS * BOUND }, uMouseAt: { value: new THREE.Vector2(9, 9) }, uMouseR: { value: 0.12 }, uSpan: { value: 1 }, uHot: { value: hot }, uC1: { value: c1 }, uC2: { value: c2 } }, 2);
   lens.geometry.scale(1, TALL, 1);
