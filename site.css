@@ -29,6 +29,13 @@ a { color:inherit; }
 .bg-nebula s:last-child { background-size:530px 530px; background-position:130px 80px; animation-delay:-3.5s; }
 @keyframes twinkle-bg { from { opacity:.2; } to { opacity:.75; } }
 
+/* the space scenes have their own moving stars: the backdrop behind them keeps still, and bars and cards are darker glass
+   without blur, because a blur over a moving scene is worked out again for every frame */
+html.space .bg-nebula * { animation:none; } html.space .bg-nebula s { opacity:.45; }
+html.space nav.top.glass { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 95%,transparent); }
+html.space .c-glass .card, html.space .c-glass .panel { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 82%,transparent); }
+html.space .bio-link { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 84%,transparent); }
+
 /* nav */
 nav.top { position:fixed; top:0; left:0; right:0; z-index:8; display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem clamp(1.2rem,5vw,3rem); font-size:.92em; }
 nav.top.glass { backdrop-filter:blur(14px); background:color-mix(in srgb,var(--bg) 62%,transparent); border-bottom:1px solid var(--line); }
@@ -65,7 +72,7 @@ h1.fx-rise .l { transform:translateY(115%); animation:rise .9s cubic-bezier(.2,.
 @keyframes rise { to { transform:none; } }
 h1.fx-drop .l { opacity:0; transform:translateY(-90%) rotate(12deg); animation:drop .8s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(var(--i) * 55ms + 150ms); }
 @keyframes drop { to { opacity:1; transform:none; } }
-h1.fx-rise .l.done, h1.fx-drop .l.done { animation:none; transform:none; opacity:1; }
+h1.fx-rise .l.done, h1.fx-drop .l.done, h1.fx-stardust .l.done, h1.fx-gravity .l.done { animation:none; transform:none; opacity:1; }
 /* A colour wave through the letters. (A gradient clipped to the whole heading's text does not reach
    the letters, because each one is its own layer so it can hop, and the name came out invisible.) */
 h1.fx-flow .l { color:var(--accent); animation:flow 4s ease-in-out infinite; animation-delay:calc(var(--i) * -140ms); }
@@ -81,7 +88,6 @@ h1.fx-stardust .l { opacity:0; animation:stardust 1.4s cubic-bezier(.22,1,.36,1)
 /* gravity: the letters come out of the middle of the name, the middle ones first, and ease out to their places */
 h1.fx-gravity .l { opacity:0; animation:gravity 1.25s cubic-bezier(.16,1,.3,1) forwards; animation-delay:calc(var(--o) * 55ms + 200ms); }
 @keyframes gravity { 0% { opacity:0; transform:translateX(var(--pull)) scale(.55); } 30% { opacity:1; } 100% { opacity:1; transform:none; } }
-h1.fx-stardust .l.done.hop, h1.fx-gravity .l.done.hop { opacity:1; }
 h1 .l.hop { animation:hop .55s cubic-bezier(.3,1.6,.5,1) !important; color:var(--accent); }
 h1.fx-flow .l.hop { color:var(--ink); }
 @keyframes hop { 0% { transform:none; } 40% { transform:translateY(-.22em) rotate(-8deg) scale(1.12); } 100% { transform:none; } }
@@ -119,6 +125,7 @@ h1.fx-flow .l.hop { color:var(--ink); }
 /* marquee */
 .marquee { padding:1.4rem 0; overflow:hidden; white-space:nowrap; border-block:2px solid var(--ink); background:var(--accent); color:var(--on-accent); transform:rotate(var(--tilt,0deg)) scale(1.03); }
 .marquee div { display:inline-block; animation:slide var(--mq,24s) linear infinite; font:var(--dw) calc(clamp(1.4rem,4vw,2.8rem) * var(--scale))/1 var(--display); text-transform:var(--tt); letter-spacing:var(--ls); }
+.marquee.away div { animation-play-state:paused; }
 .marquee span::after { content:"✦"; margin:0 1.2em; color:var(--on-accent); opacity:.6; }
 .marquee:hover div { animation-play-state:paused; }
 @keyframes slide { to { transform:translateX(-50%); } }
@@ -203,6 +210,7 @@ footer a:hover { color:var(--accent); }
 .cur.ring { width:38px; height:38px; border-radius:50%; border:2px solid #fff; mix-blend-mode:difference; transition:width .2s, height .2s, background .2s; }
 .cur.ring.big { width:74px; height:74px; background:#fff; }
 .cur.emoji { font-size:28px; line-height:1; }
+.cur.comet, .cur.orbit { will-change:transform; }   /* layers of their own: moving them repaints nothing */
 .cur.comet { width:7px; height:7px; border-radius:50%; background:#fff; box-shadow:0 0 6px 1px var(--accent2), 0 0 16px 2px color-mix(in srgb,var(--accent2) 45%,transparent); }
 .cur.orbit { width:34px; height:34px; border-radius:50%; border:1px solid color-mix(in srgb,var(--ink) 45%,transparent); transition:width .3s cubic-bezier(.22,1,.36,1), height .3s cubic-bezier(.22,1,.36,1), border-color .3s; }
 .cur.orbit.big { width:58px; height:58px; border-color:var(--accent2); }
