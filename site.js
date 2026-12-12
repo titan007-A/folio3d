@@ -244,6 +244,8 @@ const glowMat = (vertexShader, fragmentShader, uniforms) => new THREE.ShaderMate
   uniforms, vertexShader, transparent: true, depthWrite: false, ...blend(THREE.OneFactor, THREE.OneFactor),
   fragmentShader: `vec4 glow(vec3 c) { c = clamp(c, 0., 1.); return vec4(c, max(max(c.r, c.g), c.b)); }\n${fragmentShader}`,
 });
+// bright light covers the sky behind it instead of adding to it, so it keeps its own colour
+const covers = (mat) => Object.assign(mat, blend(THREE.OneFactor, THREE.OneMinusSrcAlphaFactor));
 const pointsOf = (n, attrs, mat, order = 0) => {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(attrs.position || new Float32Array(n * 3), 3));
@@ -306,7 +308,7 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.), c = projectionMatr
 
 // stardust: glittering grains the pointer sheds along its way. Each keeps its start, its push and its birth time, and the
 // shader works out the rest, so a full trail costs next to nothing. Grains drift on and fade, or, given a hole, fall into it.
-function stardust(n, uPx, tint, bright, off, uHole) {
+function stardust(n, uPx, tint, bright, off, uHole, much = 1) {
   const at = new Float32Array(n * 3), push = new Float32Array(n * 3), when = new Float32Array(n).fill(-99), seed = new Float32Array(n).map(Math.random), uClock = { value: 0 };
   const points = pointsOf(n, { position: at, aPush: push, aWhen: when, aSeed: seed }, glowMat(`attribute vec3 aPush; attribute float aWhen, aSeed; uniform float uClock, uPx; uniform vec3 uTint, uBright${uHole ? ", uHole" : ""}; varying vec3 vColor; varying float vAlpha;
 void main() {
@@ -322,7 +324,7 @@ void main() {
   gl_PointSize = uPx * mix(2.5 + 5.5 * pow(fract(aSeed * 13.), 3.), 30., puff) * (1. - k * .4);
 }`, DOT_FS, { uClock, uPx, uTint: { value: tint }, uBright: { value: bright }, ...(uHole && { uHole }) }), 6);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), here = new THREE.Vector3(), last = new THREE.Vector3(), dir = new THREE.Vector3(), spot = new THREE.Vector3(), g = points.geometry.attributes;
-  let i = 0, going = false, owed = 0;
+  let i = 0, going = false, owed = 0, idle = 0, rest = 0;
   const drop = (p, v, spread, kick) => {
     g.position.setXYZ(i, p.x + gauss() * spread, p.y + gauss() * spread, p.z); g.aPush.setXYZ(i, v.x + gauss() * kick, v.y + gauss() * kick, gauss() * kick);
     g.aWhen.setX(i, uClock.value); i = (i + 1) % n;
@@ -335,13 +337,88 @@ void main() {
       ndc.set(raw.x * 2, -raw.y * 2); ray.setFromCamera(ndc, cam); here.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 11);   // where the pointer itself is, not its eased shadow
       if (going) {
         const way = here.distanceTo(last), speed = way / m.dt; dir.copy(here).sub(last).multiplyScalar((0.35 / m.dt) * Math.min(1, 2.2 / (speed + 1e-3)));
-        owed = Math.min(n / 12, owed + way * n * 0.075); const c = Math.floor(owed); owed -= c;
+        owed = Math.min(n / 12, owed + way * n * 0.075 * much); const c = Math.floor(owed); owed -= c;
         for (let k = 1; k <= c; k++) drop(spot.copy(last).lerp(here, k / c), dir, 0.075, 0.62);      // laid along the whole way, so a fast move leaves no gaps
+        idle = way < .004 ? idle + m.dt : 0; rest += m.dt;
+        if (idle > .12 && rest * much > .05) {                                  // held still: grains circle the pointer
+          rest = 0; const a = uClock.value * 3.1 + Math.random() * .5, r = .42 + Math.random() * .2;
+          for (const b of [a, a + 3.14]) { dir.set(-Math.sin(b) * 1.5 - Math.cos(b) * .5, Math.cos(b) * 1.5 - Math.sin(b) * .5, 0); drop(spot.set(here.x + Math.cos(b) * r, here.y + Math.sin(b) * r, here.z), dir, .02, .08); }
+          sent();
+        }
         if (c) sent();
       }
       last.copy(here); going = true;
     },
     burst(c) { if (off || !going) return; dir.set(0, 0, 0); for (let k = 0; k < c; k++) drop(here, dir, 0.04, 2.6); sent(); },
+  };
+}
+
+// A few bright stars with the cross of light a telescope gives them, placed on the screen itself. The first one is the flash of a click.
+const BRIGHT = [[-.82, .52, .9], [.9, .3, .55], [-.55, -.62, .5], [.62, .74, .7], [.34, -.86, .4], [-.95, -.2, .6], [.8, -.55, 1], [-.3, .86, .45], [.12, .6, .3], [-.7, .02, .35]];
+function brightStars(uPx, tints, few) {
+  const list = [[9, 9, 0], ...BRIGHT.slice(0, few)], n = list.length, at = new Float32Array(n * 3), col = new Float32Array(n * 3), nova = { value: new THREE.Vector3(9, 9, 9) }, shift = { value: new THREE.Vector3() }, uTime = { value: 0 };
+  list.forEach((p, i) => { at.set(p, i * 3); const c = tints[i % tints.length]; col.set([c.x, c.y, c.z], i * 3); });
+  const points = pointsOf(n, { position: at, aC: col }, glowMat(`attribute vec3 aC; uniform float uPx, uTime; uniform vec3 uNova, uShift; varying vec3 vColor; varying float vAlpha, vFlash;
+void main() {
+  float z = position.z; vec2 p = position.xy - uShift.xy * (.3 + z * .7); p.y = mod(p.y + uShift.z * (.25 + z * .5) + 1.1, 2.2) - 1.1;
+  vFlash = z == 0. ? 1. : 0.; float k = vFlash > .5 ? exp(-uNova.z * 3.2) * step(uNova.z, 2.) : (.55 + .45 * z) * (.8 + .2 * sin(uTime * (.6 + z) + z * 40.));
+  if (vFlash > .5) p = uNova.xy;
+  gl_Position = vec4(p, 0., 1.); vColor = aC; vAlpha = k; gl_PointSize = uPx * (vFlash > .5 ? 190. * (.35 + .65 * k) : 26. + 58. * z);
+}`, `varying vec3 vColor; varying float vAlpha, vFlash;
+void main() { vec2 q = (gl_PointCoord - .5) * 2., a = abs(q); float d = dot(q, q); if (d > 1.) discard;
+  float ray = exp(-a.x * 34.) * exp(-a.y * 4.2) + exp(-a.y * 34.) * exp(-a.x * 4.2), core = exp(-d * 190.) * 1.5 + exp(-d * 26.) * (.16 + vFlash * .5);
+  gl_FragColor = glow((vColor * (ray * .8 + core) + vec3(exp(-d * 420.))) * vAlpha * (1. - d)); }`, { uPx, uTime, uNova: nova, uShift: shift }), 5);
+  return { points, tick(time, dt, eased, scroll) { uTime.value = time; nova.value.z += dt; shift.value.set(eased.x * .07, -eased.y * .07, scroll * .9); }, flash(m) { nova.value.set(m.x, m.y, 0); } };
+}
+
+// The sky behind the space scenes: clouds of colour painted once, with a little noise so that dark tones show no steps.
+// Only over a dark page and in place of the plain or nebula backdrop: light adds up to white on a pale page, and a grid has to show through.
+const darkPage = (t) => srgb(t.bg).dot(new THREE.Vector3(.3, .59, .11)) < .3;
+const ownSky = (t) => (t.scene === "galaxy" || t.scene === "black-hole") && (t.backdrop === "none" || t.backdrop === "nebula") && darkPage(t);
+function paintedSky(t, soft) {
+  const W = soft ? 384 : innerWidth >= 820 ? 768 : 480, H = Math.max(64, Math.min(1024, Math.round(W * innerHeight / innerWidth))), data = new Uint8Array(W * H * 4);
+  const c = srgb(t.bg), a = srgb(t.accent), b = srgb(t.accent2), blue = (k) => a.clone().lerp(srgb("#3a2bff"), k);
+  // each cloud: middle (from the bottom left), size, colour, strength
+  const clouds = t.scene === "galaxy"
+    ? [[.84, .34, .75, b, .3], [.06, .9, .85, blue(.55), .32], [.42, .55, .6, blue(.3), .08]]
+    : [[.86, .78, .6, b, .2], [.02, .04, .8, srgb("#2a4aa0"), .34], [.3, 1, .5, srgb("#4a3090"), .22]];
+  const N = 64, grid = Float32Array.from({ length: N * N }, Math.random), at = (i, j) => grid[(j & 63) * N + (i & 63)];
+  const noise = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
+    return (at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q;
+  };
+  for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) {
+    const u = x / W, v = y / H, X = x / H * 2.2, Y = v * 2.2, warp = noise(X + 7, Y + 3) * 1.6;
+    const thick = .25 + 1.5 * Math.max(0, noise(X + warp, Y + warp) * .55 + noise(X * 2.3 + warp, Y * 2.3) * .3 + noise(X * 5.1, Y * 5.1 + warp) * .15 - .22);
+    let r = c.x, g = c.y, l = c.z;
+    for (const [cx, cy, size, col, k] of clouds) {
+      const dx = (u - cx) / size, dy = (v - cy) / size, d = dx * dx + dy * dy; if (d >= 1) continue;
+      const m = (1 - d) * (1 - d) * k * thick; r += (col.x - r) * m; g += (col.y - g) * m; l += (col.z - l) * m;
+    }
+    const e = Math.random(); data[o] = r * 255 + e; data[o + 1] = g * 255 + e; data[o + 2] = l * 255 + e; data[o + 3] = 255;
+  }
+  const map = new THREE.DataTexture(data, W, H); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { uSky: { value: map } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`, fragmentShader: `uniform sampler2D uSky; varying vec2 vUv; void main() { gl_FragColor = texture2D(uSky, vUv); }` }));
+  quad.frustumCulled = false; return quad;
+}
+
+// The sky is drawn large once, then copied under every frame: a copy costs the processor far less than drawing it again
+function skyCopy(renderer, t, soft) {
+  const gl = renderer.getContext(), sky = paintedSky(t, soft), scene = new THREE.Scene(), eye = new THREE.Camera(), size = new THREE.Vector2(); let big = null;
+  scene.add(sky); renderer.autoClearColor = false;
+  return {
+    draw() {
+      renderer.getDrawingBufferSize(size); const { x: w, y: h } = size;
+      if (big?.width !== w || big.height !== h) {
+        big?.dispose(); big = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+        renderer.setRenderTarget(big); renderer.render(scene, eye); renderer.setRenderTarget(null);
+      }
+      gl.clear(gl.STENCIL_BUFFER_BIT);          // first: the browser empties a canvas it has shown at the next clear or draw, and would take the copy with it
+      renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, renderer.properties.get(big).__webglFramebuffer); renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    },
+    dispose() { big?.dispose(); sky.material.uniforms.uSky.value.dispose(); sky.material.dispose(); sky.geometry.dispose(); },
   };
 }
 
@@ -351,7 +428,7 @@ void main() {
 // The disc's light (gas, dust, pink star-forming regions and the faint stars) is painted once into a picture when
 // the page opens; each frame lays that picture down and moves only the brighter stars, so it runs without a graphics card too.
 // The pointer has gravity: it winds stars and gas into a small whirl, leaves a lit wake and sheds stardust.
-const TRAIL = 4;
+const TRAIL = 3;
 function galaxyScene(t, wide, side, renderer, soft) {
   const group = new THREE.Group(), disc = new THREE.Group(), spin = new THREE.Group(), px = Math.min(devicePixelRatio, soft ? 0.8 : 1.5);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -368,11 +445,11 @@ function galaxyScene(t, wide, side, renderer, soft) {
     const x = a / R, e = 1 - 0.45 * sstep(0, 0.18, x) * (1 - sstep(0.92, 1.08, x)) + je, th = a * TWIST + jt, qx = Math.cos(phi) * a, qy = Math.sin(phi) * a * e;
     return [qx * Math.cos(th) - qy * Math.sin(th), qx * Math.sin(th) + qy * Math.cos(th)];
   };
-  // what a click and the pointer do to a place in the disc. uPtr: x, z, presence, how fast it is stirring; uTrail: x, z and the push left there
+  // what a click and the pointer do to a place in the disc. uPtr: x, z, presence, how fast it is stirring; uTrail: followers behind the pointer, x, z and the push there
   const TOUCH = `uniform float uWave; uniform vec2 uWaveAt; uniform vec4 uPtr, uTrail[${TRAIL}];
 float wave(vec2 p) { float d = length(p - uWaveAt) - uWave * 6.5; return exp(-d * d * 2.2) * exp(-uWave * 1.1); }
-vec2 whirl(vec2 p, float dir) { vec2 d = p - uPtr.xy; float g = exp(-dot(d, d) * .42) * uPtr.z, a = dir * g * (.35 + .75 * uPtr.w), c = cos(a), s = sin(a);
-  return uPtr.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c) * (1. - dir * .18 * g); }
+vec2 whirl(vec2 p, float dir) { vec2 d = p - uPtr.xy; float g = exp(-dot(d, d) * .42) * uPtr.z, a = dir * g * (.1 + .2 * uPtr.w), c = cos(a), s = sin(a);
+  return uPtr.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c) * (1. - dir * .05 * g); }
 vec3 wake(vec2 p) { vec3 o = vec3(0.); for (int i = 0; i < ${TRAIL}; i++) { vec2 d = p - uTrail[i].xy; float g = exp(-dot(d, d) * .6); o += vec3(uTrail[i].zw, length(uTrail[i].zw)) * g; }
   return o / (1. + length(o.xy) * 1.3 + o.z * .5); }   // levels off, so nothing is torn out of the disc
 float near(vec2 p) { vec2 d = p - uPtr.xy; return exp(-dot(d, d) * .8) * uPtr.z; }`;
@@ -395,7 +472,7 @@ float near(vec2 p) { vec2 d = p - uPtr.xy; return exp(-dot(d, d) * .8) * uPtr.z;
     if (i < live) {
       A[i] = a; P[i] = phi; J[i * 2] = je; J[i * 2 + 1] = jt; S[i] = Math.random() ** 2.8; col.set(c, i * 3);   // mostly the brighter ones
       Y[i] = gauss() * (bulge ? 0.75 * Math.exp(-a / 1.5) + 0.05 : 0.06 + 0.08 * x);
-    } else { const b = Math.random() ** 4, k = 0.1 + 0.75 * b; sPos.set([X, 0, Z], ns * 3); sCol.set([c[0] * k, c[1] * k, c[2] * k], ns * 3); sSize[ns++] = 1.5 + b * 1.6; }
+    } else { const b = Math.random() ** 5, k = (0.2 + 0.8 * b) * (0.45 + 0.65 * sstep(0.8, 3.4, a)); sPos.set([X, 0, Z], ns * 3); sCol.set([c[0] * k, c[1] * k, c[2] * k], ns * 3); sSize[ns++] = .7 + b * 2.1; }
   }
   const stars = pointsOf(live, { aA: A, aP: P, aY: Y, aS: S, aC: col, aJ: J }, glowMat(`${ORBIT}${TOUCH}
 attribute float aA, aP, aY, aS; attribute vec2 aJ; attribute vec3 aC;
@@ -404,9 +481,9 @@ void main() {
   float late = min(.5, aA * .04 + fract(aP * 53.1) * .12), f = smoothstep(late, late + .5, uForm), g = 1. - f; g = g * g;     // g: still part of the swirl it forms from
   vec3 p = orbit(aA * (1. + g * 1.4), aP + uTime * .5 / (.6 + aA) - g * 2.8, aY * (1. + g * 5.), aJ.x, aJ.y);
   float w = wave(p.xz); p.xz += normalize(p.xz - uWaveAt + 1e-4) * w * .22;
-  float by = near(p.xz); vec3 k = wake(p.xz); p.xz = whirl(p.xz, 1.) + k.xy; p.y += (aS - .25) * (k.z * .55 + by * .3);   // stirred stars lift out of the plane
+  float by = near(p.xz); vec3 k = wake(p.xz); p.xz = whirl(p.xz, 1.) + k.xy; p.y += (aS - .25) * (k.z * .2 + by * .12);   // stirred stars lift out of the plane
   vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
-  float lit = min(w * 1.6 + k.z * 1.6 + by * .6, 1.6) * (.15 + .85 * smoothstep(.5, 3., aA));   // the core is bright enough already
+  float lit = min(w * 2.6 + k.z * .7 + by * .3, 2.2) * (.15 + .85 * smoothstep(.5, 3., aA));   // the core is bright enough already
   vColor = mix(aC, uC2, min(lit * .3, .45)) * (1. + lit * .8) * uDim;                       // stirred stars take the accent colour, not plain white
   vAlpha = (.14 + .86 * aS) * (1. + lit * .55) * f * (.22 + .78 * smoothstep(.3, 3.2, aA));   // the core is a glow, not a heap of white dots
   gl_PointSize = (1.05 + aS * 1.6 + lit * aS * .4) * uPx * clamp(15. / -mv.z, .8, 1.7);
@@ -440,9 +517,9 @@ void main() {
 
   // ---- the painting. Colours are kept as square roots, so the dark shades keep their steps
   const map = new THREE.DataTexture(pix, G, G); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
-  const GAS = soft ? 448 : wide ? 1024 : 512, RES = soft ? 1024 : wide ? 2048 : 1024;
+  const GAS = soft ? 768 : wide ? 1536 : 768, RES = soft ? 1536 : wide ? 2048 : 1024;
   const wash = new THREE.WebGLRenderTarget(GAS, GAS, { depthBuffer: false }), dots = new THREE.WebGLRenderTarget(RES, RES, { depthBuffer: false }), picture = new THREE.WebGLRenderTarget(RES, RES, { depthBuffer: false, generateMipmaps: !soft, minFilter: soft ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter });
-  picture.texture.anisotropy = soft ? 1 : 4;
+  picture.texture.anisotropy = soft ? 1 : 8;
   const eye = new THREE.Camera(), used = [];
   const paint = (target, ...things) => { const easel = new THREE.Scene(); easel.add(...things); renderer.setRenderTarget(target); renderer.render(easel, eye); things.forEach((o) => used.push(o.geometry, o.material)); };
   const sheet = (fragmentShader, uniforms) => {
@@ -454,39 +531,52 @@ void main() {
   vec2 p = (vUv - .5) * ${(half * 2).toFixed(3)}; float r = length(p) + 1e-4, w = r * ${TWIST};
   vec2 e = vec2(p.x * cos(w) + p.y * sin(w), p.y * cos(w) - p.x * sin(w)) / r;                  // the direction, unwound: the same all along an arm
   vec2 bend = vec2(fbm(p * 1.1 + 1.7), fbm(p * 1.1 + 8.3)) - .47, q = p + bend * 1.6;
-  vec4 m = texture2D(uMap, vUv + bend * .035);
+  vec2 curl = vec2(noise(p * 4.3 + bend * 3.), noise(p * 4.3 + 31. - bend * 3.)) - .5;
+  vec4 m = texture2D(uMap, vUv + bend * .035 + curl * .012);                                                        // ragged edges, not round ones
   float clump = fbm(q * 1.7), fine = fbm(q * 5.5 + 5.), streak = fbm3(vec3(e * 4.5, r * 1.5 + bend.x * 2.));
   float body = pow(m.r, 1.5), arm = m.g * smoothstep(1.2, 3., r) * smoothstep(.1, .3, m.r);
   float tone = r + (clump - .47) * min(3.2, r);                                                                           // the colours run into each other like ink, not in rings
   vec3 c = mix(uEmber, uRose, smoothstep(.9, 2.2, tone)); c = mix(c, uViolet, smoothstep(2.2, 3.8, tone)); c = mix(c, uIce, smoothstep(3.6, 5.6, tone)); c = mix(c, uC2, smoothstep(5.2, 8.4, tone) * .75 + arm * .12);
   c *= c * 1.25;                                                                                                    // deeper: this is light, and light adds up towards white
   vec3 lit = c * body * (1.3 + arm * (1.5 + 7.5 * clump * clump)) * (.45 + 1.15 * streak) * (1. + 1.4 * smoothstep(3., 7., r));   // the outer arms are faint: lifted, so they carry colour too
-  lit += uC1 * arm * smoothstep(.5, .78, fine) * smoothstep(.42, .62, clump) * smoothstep(2., 3.4, r) * (1. - smoothstep(6.5, 8.5, r)) * 1.3;       // star-forming regions
+  lit += uC1 * arm * smoothstep(.5, .78, fine) * smoothstep(.42, .62, clump) * smoothstep(1.8, 3., r) * (1. - smoothstep(7., 9., r)) * 1.9;       // star-forming regions
   lit += uIce * arm * smoothstep(.62, .8, fbm(q * 9. + 2.)) * .16;                                                // knots of young stars
   float veins = smoothstep(.5, .72, fbm3(vec3(e * 8., r * 2.6 + bend.y * 3.)));                                     // thin feathers of dust across the disc
-  float dust = clamp(m.b * (.35 + 1.3 * fine) + veins * .42 * smoothstep(.9, 2.2, r) * (1. - smoothstep(6., 8.5, r)), 0., .88);
+  // threads: where a noise crosses its middle it draws a thin line; three sizes of them, pulled along the arms
+  vec2 t1 = q * 2.4 + curl * .8, t2 = q * 5.8 + curl * 1.1, t3 = q * 13. + curl * 1.4;
+  float thread = pow(1. - abs(noise(t1) * 2. - 1.), 7.) * .75 + pow(1. - abs(noise(t2) * 2. - 1.), 6.) * .5 + pow(1. - abs(noise(t3) * 2. - 1.), 5.) * .3;
+  float grain = noise(q * 22.) * .5 + noise(q * 47.) * .5;
+  lit *= .72 + .56 * grain;
+  float lane = thread * (m.b * 1.9 + (.12 + m.g * .8) * .62 * smoothstep(.9, 2.2, r)) * (1. - smoothstep(7., 9., r)) + m.b * (.15 + .65 * fine) + veins * .42 * smoothstep(.8, 2., r) * (1. - smoothstep(6., 8.5, r)) * (.5 + clump);
   lit += uWarm * (exp(-r * r * 1.6) * .16 + exp(-r * .95) * .06);                                                  // the light of the core
-  gl_FragColor = vec4(sqrt(clamp(lit * (1. - dust), 0., 1.)), 1.);
+  vec3 veil = exp(-lane * vec3(1.1, 2., 2.6));                                                                      // dust lets red through longest, so its edges glow brown-red
+  gl_FragColor = vec4(sqrt(clamp(lit * veil, 0., 1.)), veil.g);
 }`, { uMap: { value: map }, uWarm: { value: warm }, uEmber: { value: ember }, uRose: { value: rose }, uViolet: { value: violet }, uIce: { value: ice }, uC1: { value: c1 }, uC2: { value: c2 } }));
   const faint = pointsOf(room, { position: sPos, aC: sCol, aS: sSize }, glowMat(`attribute vec3 aC; attribute float aS; varying vec3 vColor;
-void main() { vColor = aC; gl_Position = vec4(position.xz / ${half.toFixed(3)}, 0., 1.); gl_PointSize = aS * ${(RES / 1500).toFixed(3)} + .6; }`,
+void main() { vColor = aC; gl_Position = vec4(position.xz / ${half.toFixed(3)}, 0., 1.); gl_PointSize = aS * ${(RES / 1500).toFixed(3)} + .9; }`,
   `varying vec3 vColor; void main() { vec2 q = gl_PointCoord - .5; float d = dot(q, q) * 4.; if (d > 1.) discard; gl_FragColor = vec4(vColor * (1. - d), 0.); }`, {}), 2);
   faint.geometry.setDrawRange(0, ns); faint.material.depthTest = false;
   paint(dots, faint);
-  paint(picture, sheet(`uniform sampler2D uWash, uDots; varying vec2 vUv; void main() { vec3 g = texture2D(uWash, vUv).rgb, c = 1.15 * (g * g + texture2D(uDots, vUv).rgb);
-  float m = max(max(c.r, c.g), c.b) + 1e-4; c = mix(1. - exp(-c), c * (1. - exp(-m)) / m, .8 - .6 * smoothstep(.8, 3., m)); gl_FragColor = vec4(sqrt(c), 1.); }`,      // eased off before white by brightness, so bright places keep their colour
+  paint(picture, sheet(`uniform sampler2D uWash, uDots; varying vec2 vUv; void main() { vec4 g = texture2D(uWash, vUv); const float o = ${(1.2 / GAS).toFixed(6)};
+  vec3 soften = (texture2D(uWash, vUv + vec2(o, 0.)).rgb + texture2D(uWash, vUv - vec2(o, 0.)).rgb + texture2D(uWash, vUv + vec2(0., o)).rgb + texture2D(uWash, vUv - vec2(0., o)).rgb) * .25;
+  g.rgb = max(g.rgb + (g.rgb - soften) * 1.4, 0.);                                                                   // sharpened once, here
+  vec3 c = 1.2 * (g.rgb * g.rgb + texture2D(uDots, vUv).rgb * (.25 + .75 * g.a));
+  float m = max(max(c.r, c.g), c.b) + 1e-4, rim = 1. - smoothstep(.74, .87, length(vUv - .5) * 2.);
+  c = mix(1. - exp(-c), c * (1. - exp(-m)) / m, .8 - .6 * smoothstep(.8, 3., m));                                      // eased off before white by brightness, so bright places keep their colour
+  c *= mix(.78, 1.24, smoothstep(.05, .4, max(max(c.r, c.g), c.b))) * rim;                                            // and a little more contrast
+  gl_FragColor = vec4(c, max(max(max(c.r, c.g), c.b), (1. - g.a) * ${darkPage(t) ? ".42" : "0."} * rim)); }`,         // opacity: light covers what is behind it, and over a dark page so does dust
     { uWash: { value: wash.texture }, uDots: { value: dots.texture } }));
   renderer.setRenderTarget(null); map.dispose(); wash.dispose(); dots.dispose(); used.forEach((o) => o.dispose());
 
   // the painting lies in the disc on a net, so the whirl, wakes and waves are worked out per corner, not per pixel
-  const net = new THREE.PlaneGeometry(half * 2, half * 2, soft ? 26 : 64, soft ? 26 : 64); net.rotateX(-Math.PI / 2);
+  const net = new THREE.RingGeometry(0.001, half * 0.88, soft ? 56 : 112, soft ? 20 : 40); net.rotateX(-Math.PI / 2);   // round: no pixels spent on empty corners
   const gas = new THREE.Mesh(net, glowMat(`${TOUCH} varying vec2 vUv; varying float vLit;
-void main() { vec2 p = position.xz; vec3 k = wake(p); vec2 s = whirl(p, -1.) - k.xy; vLit = wave(p) * .9 + k.z * 1.3 + near(p) * .4;
+void main() { vec2 p = position.xz; vec3 k = wake(p); vec2 s = whirl(p, -1.) - k.xy; vLit = wave(p) * 2.4 + k.z * .55 + near(p) * .22;
   vUv = s / ${(half * 2).toFixed(3)} + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   `uniform sampler2D uPic; uniform float uGlow; uniform vec3 uC2; varying vec2 vUv; varying float vLit;
-void main() { vec3 c = texture2D(uPic, vUv).rgb; c *= c; c += (c + uC2 * (.035 + c.b * .4)) * vLit; gl_FragColor = glow(c * uGlow); }`,
+void main() { vec4 c = texture2D(uPic, vUv); float k = .035 + c.b * .4; gl_FragColor = (c + vec4(c.rgb + uC2 * k, c.a + k) * vLit) * uGlow; }`,
   { ...U, uPic: { value: picture.texture }, uGlow: { value: 0 }, uC2: { value: c2 } }));
-  gas.renderOrder = 1; gas.material.side = THREE.DoubleSide; gas.frustumCulled = false;
+  covers(gas.material); gas.renderOrder = 1; gas.material.side = THREE.DoubleSide; gas.frustumCulled = false;
   // the core stands out of the disc: a small soft warm light
   const core = billboard(`uniform vec3 uCream, uWarm; uniform float uGlow; varying vec2 vP;
 void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), g = (exp(-r2 * 34.) * .4 + exp(-r * 4.6) * .26) * (1. - r2);
@@ -494,22 +584,23 @@ void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), 
   { uSize: { value: 2.3 }, uCream: { value: cream }, uWarm: { value: warm }, uGlow: gas.material.uniforms.uGlow }, 2);
 
   spin.add(gas, core, stars); disc.add(spin); disc.scale.setScalar(wide ? 1.25 : 1);
-  const mouse = mouseLens(), sparks = stardust(soft ? 420 : 900, U.uPx, c2, cream, calm || !t.sceneMouse);
-  group.add(farStars(soft ? 700 : wide ? 1600 : 800, 70, U.uTime, U.uPx, mouse), disc, sparks.points);
+  const mouse = mouseLens(), sparks = stardust(soft ? 420 : 900, U.uPx, c2, cream, calm || !t.sceneMouse, null, .5);
+  const bright = brightStars(U.uPx, [cream, ice, warm, c2], wide && !soft ? 10 : 5);
+  group.add(farStars(soft ? 700 : wide ? 1600 : 800, 70, U.uTime, U.uPx, mouse), disc, sparks.points, bright.points);
 
-  const base = wide ? new THREE.Vector3(side, -4.7, 0) : new THREE.Vector3(0, -5.6, -7);
+  const base = wide ? new THREE.Vector3(side || 6.3, -4.2, 0) : new THREE.Vector3(0, -5.6, -7);
   const camOf = pageCamera(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = new THREE.Vector3(), up = new THREE.Vector3(), q = new THREE.Quaternion(), o = new THREE.Vector3();
-  const follow = spacePointer(t.sceneMouse && !calm), last = new THREE.Vector2(99, 99);
-  let born = 0, sm = -1, on = false, next = 0;
+  const follow = spacePointer(t.sceneMouse && !calm), to = new THREE.Vector3();
+  let born = 0, sm = -1, on = false, seen = false;
   const tick = (time, scroll, pointer, dt, raw) => {
     if (!born) born = performance.now();                                // the intro starts with the first frame drawn
     const k = Math.min(1, (performance.now() - born) / 3600), m = follow(raw);
     U.uForm.value = calm ? 1 : 1 - Math.pow(1 - k, 3);                   // by the clock, eased out
-    U.uTime.value = time; U.uWave.value += m.dt;
+    U.uTime.value = time; U.uWave.value += m.dt; bright.tick(time, m.dt, pointer, scroll);
     sm = sm < 0 || calm ? scroll : sm + (scroll - sm) * (1 - Math.exp(-m.dt * 5));   // follow the scroll softly
     // the flight: tilted below the name, then closer and more face-on, then turning away and up, so its bright core is clear of the contact text; the disc leans towards the pointer
     disc.position.set(keyed(sm, [[0, base.x], [0.35, 0]]), keyed(sm, [[0, base.y], [0.35, wide ? -1.6 : -2.6], [0.7, wide ? -1 : -2.2], [1, wide ? 1.6 : -0.6]]), base.z + keyed(sm, [[0, 0], [0.35, 2.6], [1, 4.2]]));
-    disc.rotation.set(keyed(sm, [[0, -1.1], [0.35, -0.72], [0.7, -1.3], [1, -0.95]]) + pointer.y * 0.3, pointer.x * 0.24 + sm * 1.1, 0.28 - pointer.x * 0.14);
+    disc.rotation.set(keyed(sm, [[0, -1.1], [0.35, -0.72], [0.7, -1.3], [1, -0.95]]) + pointer.y * 0.18, pointer.x * 0.15 + sm * 1.1, 0.28 - pointer.x * 0.08);
     spin.rotation.y = -time * 0.03;
     U.uDim.value = 1 - (wide ? 0.35 : 0.6) * sstep(0.1, 0.3, sm) + (wide ? 0.15 : 0) * sstep(0.8, 1, sm);   // dimmer behind the text, most of all on a phone
     gas.material.uniforms.uGlow.value = U.uDim.value * sstep(0.2, 1, U.uForm.value);
@@ -520,16 +611,23 @@ void main() { float r2 = dot(vP, vP); if (r2 > 1.) discard; float r = sqrt(r2), 
     plane.setFromNormalAndCoplanarPoint(up.set(0, 1, 0).applyQuaternion(q), o);
     ray.setFromCamera(mouse.value, cam);
     on = !!ray.ray.intersectPlane(plane, hit) && spin.worldToLocal(hit).length() < R * 1.5;
-    const fade = Math.exp(-m.dt * 1.25); for (const s of trail) { s.z *= fade; s.w *= fade; }
+    // Everything the pointer does to the disc runs through followers that ease after it, so a slow hand moves the gas as evenly as a fast one
     if (on) {
-      U.uPtr.value.set(hit.x, hit.z, m.k, m.stir);
-      const dx = hit.x - last.x, dz = hit.z - last.y, d = Math.hypot(dx, dz);
-      if (d > 0.9) { const push = d < 4 ? 0.6 * m.k * Math.min(1, 0.35 + m.stir) / d : 0; trail[next].set(hit.x, hit.z, dx * push, dz * push); next = (next + 1) % TRAIL; last.set(hit.x, hit.z); }
-    } else U.uPtr.value.z *= 0.9;
+      if (!seen) { seen = true; U.uPtr.value.set(hit.x, hit.z, 0, 0); for (const s of trail) s.set(hit.x, hit.z, 0, 0); }
+      to.copy(hit);
+    } else if (U.uPtr.value.z < 0.004) seen = false;
+    const P = U.uPtr.value, near = 1 - Math.exp(-m.dt * 9); P.x += (to.x - P.x) * near; P.y += (to.z - P.y) * near;
+    P.z += ((on ? m.k : 0) - P.z) * (1 - Math.exp(-m.dt * 4)); P.w += (m.stir - P.w) * (1 - Math.exp(-m.dt * 4));
+    let ax = P.x, ay = P.y;
+    trail.forEach((s, i) => {
+      const f = 1 - Math.exp(-m.dt * (5.5 - i * 1.5)), mx = (ax - s.x) * f, my = (ay - s.y) * f; s.x += mx; s.y += my;
+      const v = m.dt ? 1 / m.dt : 0, sp = Math.hypot(mx, my) * v, g = P.z * 0.34 / (sp + 5), e = 1 - Math.exp(-m.dt * 5);      // levels off: a fast throw pushes no harder than a brisk one
+      s.z += (mx * v * g - s.z) * e; s.w += (my * v * g - s.w) * e; ax = s.x; ay = s.y;
+    });
   };
   const burst = () => {
     const at = on && hit.length() < R ? hit : { x: rnd(-3, 3), z: rnd(-3, 3) };
-    U.uWaveAt.value.set(at.x, at.z); U.uWave.value = 0; sparks.burst(soft ? 40 : 70);
+    U.uWaveAt.value.set(at.x, at.z); U.uWave.value = 0; sparks.burst(soft ? 60 : 110); if (mouse.value.z > .05) bright.flash(mouse.value);
   };
   return { group, tick, burst, pixelRatio: px, space: true, sharpness: (r) => (U.uPx.value = r), dispose: () => picture.dispose() };
 }
@@ -560,7 +658,7 @@ const lightPaths = () => {
   return (paths = { data, W, H });
 };
 function blackHoleScene(t, wide, side, renderer, soft) {
-  const group = new THREE.Group(), hole = new THREE.Group(), mouse = mouseLens(), px = Math.min(devicePixelRatio, soft ? 0.8 : wide ? 1.5 : 1.25), uPx = { value: px };
+  const group = new THREE.Group(), hole = new THREE.Group(), mouse = mouseLens(), px = Math.min(devicePixelRatio, soft ? 0.75 : wide ? 1.5 : 1.25), uPx = { value: px };
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const RS = wide ? 0.6 : 0.46, BOUND = 11.6, TALL = 0.62;   // the hole's radius in scene units; the half-width of the box it is drawn in, and the box's height against its width
   const hot = srgb("#fff6ea"), c1 = srgb(t.accent), c2 = srgb(t.accent2);
@@ -590,8 +688,9 @@ vec4 disc(float r, vec2 c, float spinY, float lod) {                   // c: dir
   vec2 g = mix(textureLod(uGas, vec2(a - w * (p - .5) * 18. / TAU, f), lod).rg, textureLod(uGas, vec2(a + .37 - w * (p2 - .5) * 18. / TAU, f), lod).rg, k);`}
   float temp = g.g * 1.9, dens = g.r * smoothstep(0., .2, uIgnite * 1.25 - (1. - f));                  // lights up from the outside in
   float D = sqrt(1. - 1.5 / r) / (1. - .70711 * i3 * spinY);           // Doppler and gravity together, exact for gas on a circular orbit
-  float I = temp * D * D * sqrt(D) * dens * (1. + uBoom + heat) * uDim, tc = clamp(temp * D * .82 + heat * .25, 0., 1.6);
-  vec3 col = tc > .85 ? mix(uC1, uHot, min((tc - .85) * 1.6, 1.)) : mix(uC2, uC1, tc / .85);
+  float I = temp * D * D * sqrt(D) * dens * (1. + uBoom + heat * .6) * uDim, tc = clamp(temp * D * .82 + heat * .12, 0., 1.6);
+  vec3 hot = mix(uHot, vec3(.8, .9, 1.), clamp(spinY * .3 - .15, 0., .75));            // gas coming straight at us is shifted towards blue
+  vec3 col = tc > .85 ? mix(uC1, hot, min((tc - .85) * 1.6, 1.)) : mix(uC2, uC1, tc / .85);
   return vec4(col * I * 1.5, clamp(dens * 1.7, 0., .96));
 }
 void main() {
@@ -624,17 +723,23 @@ void main() {
   // light that skims the hole piles up into a thin ring at its edge, brighter where the gas comes towards us. A line thinner than a
   // pixel would break into dashes, so it is drawn at least that wide, and dimmer to match
   float px = fwidth(b), s = b - ${B_FALL}, wide = max(.034, px * .95), z = (s - .02) / wide;
-  col += (mix(uC1, uHot, .5) * (exp(-z * z) * (.3 + .7 * .034 / wide) * (.62 + .13 * L.y) + t1.g * smoothstep(-px, px, s)) + uC2 * t1.b * smoothstep(-px, px, s)) * uIgnite * uDim * tr;
+  col += (mix(uC1, uHot, .5) * (exp(-z * z) * (.3 + .7 * .034 / wide) * (.6 + .2 * L.y) + t1.g * smoothstep(-px, px, s)) + uC2 * t1.b * smoothstep(-px, px, s)) * uIgnite * uDim * tr;
   vec2 rim = abs(vP) / vec2(1., ${TALL}); col *= 1. - smoothstep(.7, 1., max(rim.x, rim.y));      // the gas thins out before the edge of the box, so the box never shows
+  // the hot side glows past its own edge
+  vec2 hs = vP * ${BOUND.toFixed(1)} - vec2(4.4, .5); float halo = 1. / (1. + dot(hs, hs) * .045);
+  col += uC1 * halo * halo * .3 * uIgnite * uDim * (1. + uBoom * .6) * smoothstep(1.2, 4.2, s) * (1. - smoothstep(.45, 1., max(rim.x, rim.y)));
+  // like film: bright light eases off before white, dim light sinks into its own colour (orange into deep red, not into brown)
+  float m = max(max(col.r, col.g), col.b) + 1e-4, e = 1.16 * m * (1.6 + m * 1.4) / (1. + m * (1.6 + m * 1.4)); vec3 hue = col / m; col = e * mix(hue * hue, hue, min(e * .9, 1.));
   gl_FragColor = glow(col + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.);      // a little grain hides steps in the dark shades
+  gl_FragColor.a = max(gl_FragColor.a, (1. - smoothstep(-px, px, s)) * uIgnite);      // the shadow hides what is behind it
 }`, { ...U, uPaths: { value: table }, uGas: { value: streaks.texture }, uSize: { value: RS * BOUND }, uMouseAt: { value: new THREE.Vector2(9, 9) }, uMouseR: { value: 0.12 }, uSpan: { value: 1 }, uHot: { value: hot }, uC1: { value: c1 }, uC2: { value: c2 } }, 2);
-  lens.geometry.scale(1, TALL, 1);
+  covers(lens.material); lens.geometry.scale(1, TALL, 1);
   const frame = new THREE.Object3D();          // the hole's own frame: disc in its x-z plane, one unit = its radius
   frame.scale.setScalar(RS); hole.add(frame, lens);
 
   // the page's stars: pushed away from the hole the way its gravity bends their light, so none shows in its shadow
   const ns = soft ? 700 : wide ? 2400 : 1000, spos = new Float32Array(ns * 3), sseed = new Float32Array(ns);
-  for (let i = 0; i < ns; i++) { spos.set([rnd(-75, 75), rnd(-45, 45), rnd(-80, -40)], i * 3); sseed[i] = Math.random(); }
+  for (let i = 0; i < ns; i++) { const x = rnd(-75, 75), band = i % 5 < 3; spos.set([x, band ? x * .38 + 4 + gauss() * (5 + Math.abs(x) * .08) : rnd(-45, 45), rnd(-80, -40)], i * 3); sseed[i] = band ? Math.random() ** 1.6 : Math.random(); }   // most of them in the band of the Milky Way
   const uHole = { value: new THREE.Vector3() }, uLens = { value: 0.2 }, uAspect = { value: 1 };
   const sky = pointsOf(ns, { position: spos, aSeed: sseed }, glowMat(`${MOUSE_LENS} attribute float aSeed; uniform float uTime, uPx, uLens, uAspect; uniform vec3 uHole;
 varying vec3 vColor; varying float vAlpha;
@@ -648,7 +753,8 @@ void main() {
 }`, DOT_FS, { uTime: U.uTime, uPx, uMouse: mouse, uLens, uAspect, uHole }), 1);
   // stardust shed by the pointer is swept round and into the hole
   const sparks = stardust(soft ? 420 : 900, uPx, c1, hot, calm || !t.sceneMouse, uHole);
-  group.add(sky, hole, sparks.points);
+  const bright = brightStars(uPx, [hot, srgb("#cfe0ff"), hot, c1], soft ? 4 : wide ? 6 : 3);
+  group.add(sky, hole, sparks.points, bright.points);
 
   const base = wide ? new THREE.Vector3(side || 0, 0.25, 0) : new THREE.Vector3(1.1, 3.4, -4);
   const camOf = pageCamera(), a = new THREE.Vector3(), b = new THREE.Vector3(), right = new THREE.Vector3();
@@ -659,7 +765,7 @@ void main() {
     if (!born) born = performance.now();
     const scroll = sm = sm < 0 || calm ? raw : sm + (raw - sm) * (1 - Math.exp(-m.dt * 5));   // follow the scroll softly
     ignite = calm ? 1 : Math.min(1, (performance.now() - born) / 2800); U.uIgnite.value = ignite;
-    boom *= Math.exp(-m.dt * 2.4); U.uBoom.value = boom * 0.8; U.uTime.value = time; U.uRip.value.z += m.dt * 0.6;
+    boom *= Math.exp(-m.dt * 2.4); U.uBoom.value = boom * 0.8; U.uTime.value = time; U.uRip.value.z += m.dt * 0.6; bright.tick(time, m.dt, pointer, scroll);
     // scrolling pulls the page in: the hole comes to the middle, closer and bigger, the disc turns edge-on
     const s = keyed(scroll, [[0, 1], [0.5, 1.2], [1, 1.45]]);
     hole.position.set(keyed(scroll, [[0, base.x], [0.6, base.x * 0.35], [1, 0]]), keyed(scroll, [[0, base.y], [1, wide ? -0.3 : 1.2]]), base.z + keyed(scroll, [[0, 0], [1, 2.5]]));
@@ -679,7 +785,7 @@ void main() {
     else U.uSpot.value.z = 0;
     sparks.tick(m, rawPointer, cam);
   };
-  const burst = () => { const p = lens.material.uniforms.uMouseAt.value, on = mouse.value.z > 0.05; boom = 1; U.uRip.value.set(on ? p.x : 0, on ? p.y : 0, 0); sparks.burst(soft ? 40 : 70); };
+  const burst = () => { const p = lens.material.uniforms.uMouseAt.value, on = mouse.value.z > 0.05; boom = 1; U.uRip.value.set(on ? p.x : 0, on ? p.y : 0, 0); sparks.burst(soft ? 60 : 110); };
   return { group, tick, burst, pixelRatio: px, space: true, sharpness: (r) => (uPx.value = r), dispose: () => { streaks.dispose(); table.dispose(); } };
 }
 
@@ -806,7 +912,7 @@ function makeScene(t, wide, renderer, soft) {
 }
 
 // The builder sends the page again on every key press. The scene is slow to set up, so it keeps running unless something it depends on has changed.
-const sceneKey = (t) => JSON.stringify(["scene", "shape", "material", "density", "sceneSpeed", "sceneMouse", "scenePos", "hero", "bg", "ink", "accent", "accent2"].map((k) => t[k]).concat(innerWidth >= 820));
+const sceneKey = (t) => JSON.stringify(["scene", "shape", "material", "density", "sceneSpeed", "sceneMouse", "scenePos", "hero", "bg", "ink", "accent", "accent2"].map((k) => t[k]).concat(innerWidth >= 820, ownSky(t)));
 let running = null;
 export const keepsScene = (data) => !!running && running.key === sceneKey(cleanTheme(data.theme));
 
@@ -822,6 +928,8 @@ function startScene(canvas, t) {
   const { group, tick, burst, pixelRatio, dispose, space, sharpness } = makeScene(t, wide, renderer, soft);
   let ratio = Math.min(devicePixelRatio, pixelRatio || (wide ? 2 : 1.5)); renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+  const sky = ownSky(t) && renderer.capabilities.isWebGL2 ? skyCopy(renderer, t, soft) : null;
+  document.documentElement.classList.toggle("ownsky", !!sky);      // the page's own backdrop is then hidden, so it is not drawn for nothing
   camera.position.set(0, 0, 14);
   scene.add(group, new THREE.HemisphereLight(0xffffff, new THREE.Color(t.bg), 2.1));
   const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(4, 8, 6);
@@ -844,11 +952,13 @@ function startScene(canvas, t) {
     if (t.sceneMouse) { eased.x += (pointer.x - eased.x) * ease; eased.y += (pointer.y - eased.y) * ease; }   // the same at any frame rate
     tick(time, scroll, eased, dt, pointer);
     camera.position.x = eased.x * 2.4; camera.position.y = -eased.y * 1.6; camera.lookAt(0, 0, 0);
-    renderer.render(scene, camera);
+    sky?.draw(); renderer.render(scene, camera);
   };
   // The space scenes drift slowly, so on a fast screen (120 Hz and up) they draw on every second or third refresh, evenly
   // spaced: 55 to 80 times a second, or 30 to 40 where the processor has to draw. A device that cannot keep up gets a softer picture instead.
-  let count = 0, drawn = 0, from = 0, hz = 60;
+  const start = performance.now();
+  let count = 0, drawn = 0, from = 0, hz = 60, slow = 0, busy = start + 4000, rolled = 0;      // busy, rolled: when the pointer and the page last moved
+  if (soft) { for (const what of ["pointermove", "pointerdown"]) off(on(window, what, () => (busy = performance.now()))); off(on(window, "scroll", () => (rolled = performance.now()))); }
   const loop = (now) => {
     if (!alive) return;
     raf = requestAnimationFrame(loop);
@@ -856,11 +966,12 @@ function startScene(canvas, t) {
     if (!from) from = now;
     else if (now - from > 1000) {
       const rate = (count * 1000) / (now - from); hz = Math.max(rate, hz * 0.6);   // falls again if the window moves to a slower screen
-      if (rate < 45 && now - from < 1500 && ratio > 0.6 && sharpness) { ratio = Math.max(0.6, ratio * 0.8); renderer.setPixelRatio(ratio); sharpness(ratio); size(); }
+      slow = rate < 45 && now - from < 1500 ? slow + 1 : 0;
+      if (slow > 1 && now - start > 3000 && ratio > 0.6 && sharpness) { slow = 0; ratio = Math.max(0.6, ratio * 0.8); renderer.setPixelRatio(ratio); sharpness(ratio); size(); }
       count = 0; from = now;
     }
     count++;
-    if (++drawn >= Math.max(1, soft ? Math.round(hz / 40) : Math.floor((hz + 2) / 60))) { drawn = 0; frame(now); }
+    if (soft ? now - last > (now - rolled < 250 ? 28 : now - busy > 1500 ? 31 : 22) : ++drawn >= Math.max(1, Math.floor((hz + 2) / 60))) { drawn = 0; frame(now); }   // without a graphics card the clock sets the pace, so a busy computer never draws more
   };
   try { renderer.compile(scene, camera); } catch {}   // build the shaders now, so the first moving frames do not stall
   frame();
@@ -868,7 +979,7 @@ function startScene(canvas, t) {
   return () => {
     alive = false; cancelAnimationFrame(raf); offs.forEach((fn) => fn());
     scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-    dispose?.();
+    dispose?.(); sky?.dispose(); document.documentElement.classList.remove("ownsky");
     renderer.dispose();
   };
 }

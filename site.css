@@ -32,6 +32,7 @@ a { color:inherit; }
 /* the space scenes have their own moving stars: the backdrop behind them keeps still, and bars and cards are darker glass
    without blur, because a blur over a moving scene is worked out again for every frame */
 html.space .bg-nebula * { animation:none; } html.space .bg-nebula s { opacity:.45; }
+html.ownsky #backdrop { display:none; }   /* the scene has painted the sky itself */
 html.space nav.top.glass { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 95%,transparent); }
 html.space .c-glass .card, html.space .c-glass .panel { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 82%,transparent); }
 html.space .bio-link { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 84%,transparent); }
