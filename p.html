@@ -23,15 +23,17 @@
 <canvas id="scene"></canvas>
 <div id="app"></div>
 <script type="module">
-import { render } from "./site.js";
+import { render, keepsScene } from "./site.js";
 import { decode } from "./codec.js";
 
 let stop = () => {};
 function show(data) {
-  stop();
-  const old = document.getElementById("scene");       // a fresh canvas each time: a WebGL context cannot be reused after dispose
-  const canvas = old.cloneNode();
-  old.replaceWith(canvas);
+  const keep = keepsScene(data);                      // typing in the builder leaves the 3D scene running
+  stop(keep);
+  if (!keep) {
+    const old = document.getElementById("scene");     // otherwise a fresh canvas: a WebGL context cannot be reused after dispose
+    old.replaceWith(old.cloneNode());
+  }
   stop = render(data);
 }
 // The builder sends the data straight to its preview frame.

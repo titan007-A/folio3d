@@ -20,6 +20,22 @@ a { color:inherit; }
 .bg-mesh i:nth-child(2) { background:var(--accent2); right:-20vmax; top:20vh; animation-duration:28s; animation-delay:-8s; }
 .bg-mesh i:nth-child(3) { background:color-mix(in srgb,var(--accent) 50%,var(--accent2)); left:20vw; bottom:-30vmax; animation-duration:34s; animation-delay:-15s; }
 @keyframes drift { to { transform:translate(12vmax,8vmax) scale(1.25); } }
+/* nebula: two slow clouds of colour and two layers of tiny stars that brighten and fade */
+.bg-nebula { background:radial-gradient(120vmax 90vmax at 50% 45%, color-mix(in srgb,var(--accent2) 9%,var(--bg)), var(--bg) 70%); }
+.bg-nebula i { position:absolute; width:90vmax; height:70vmax; border-radius:50%; opacity:.16; animation:drift 40s ease-in-out infinite alternate; }
+.bg-nebula i:nth-child(1) { background:radial-gradient(closest-side, var(--accent), transparent); left:-30vmax; top:-26vmax; rotate:-20deg; }
+.bg-nebula i:nth-child(2) { background:radial-gradient(closest-side, var(--accent2), transparent); right:-34vmax; bottom:-30vmax; rotate:15deg; animation-duration:52s; animation-delay:-20s; }
+.bg-nebula s { position:absolute; inset:0; background-image:radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 34% 72%, #fffc, transparent), radial-gradient(1.2px 1.2px at 58% 26%, #fff, transparent), radial-gradient(1px 1px at 77% 61%, #fffb, transparent), radial-gradient(1.6px 1.6px at 90% 12%, #fff, transparent), radial-gradient(1px 1px at 6% 84%, #fffa, transparent), radial-gradient(1.2px 1.2px at 46% 48%, #fffd, transparent), radial-gradient(1px 1px at 66% 90%, #fff, transparent); background-size:340px 340px; animation:twinkle-bg 7s ease-in-out infinite alternate; }
+.bg-nebula s:last-child { background-size:530px 530px; background-position:130px 80px; animation-delay:-3.5s; }
+@keyframes twinkle-bg { from { opacity:.2; } to { opacity:.75; } }
+
+/* the space scenes have their own moving stars: the backdrop behind them keeps still, and bars and cards are darker glass
+   without blur, because a blur over a moving scene is worked out again for every frame */
+html.space .bg-nebula * { animation:none; } html.space .bg-nebula s { opacity:.45; }
+html.ownsky #backdrop { display:none; }   /* the scene has painted the sky itself */
+html.space nav.top.glass { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 95%,transparent); }
+html.space .c-glass .card, html.space .c-glass .panel { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 82%,transparent); }
+html.space .bio-link { backdrop-filter:none; background:color-mix(in srgb,var(--bg) 84%,transparent); }
 
 /* nav */
 nav.top { position:fixed; top:0; left:0; right:0; z-index:8; display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem clamp(1.2rem,5vw,3rem); font-size:.92em; }
@@ -57,7 +73,7 @@ h1.fx-rise .l { transform:translateY(115%); animation:rise .9s cubic-bezier(.2,.
 @keyframes rise { to { transform:none; } }
 h1.fx-drop .l { opacity:0; transform:translateY(-90%) rotate(12deg); animation:drop .8s cubic-bezier(.3,1.5,.5,1) forwards; animation-delay:calc(var(--i) * 55ms + 150ms); }
 @keyframes drop { to { opacity:1; transform:none; } }
-h1.fx-rise .l.done, h1.fx-drop .l.done { animation:none; transform:none; opacity:1; }
+h1.fx-rise .l.done, h1.fx-drop .l.done, h1.fx-stardust .l.done, h1.fx-gravity .l.done { animation:none; transform:none; opacity:1; }
 /* A colour wave through the letters. (A gradient clipped to the whole heading's text does not reach
    the letters, because each one is its own layer so it can hop, and the name came out invisible.) */
 h1.fx-flow .l { color:var(--accent); animation:flow 4s ease-in-out infinite; animation-delay:calc(var(--i) * -140ms); }
@@ -67,13 +83,19 @@ h1.fx-outline .l:hover, h1.fx-outline .l.hop { color:var(--accent); -webkit-text
 h1.fx-type .l { opacity:0; } h1.fx-type .l.on { opacity:1; }
 h1.fx-type::after { content:""; display:inline-block; width:.06em; height:.8em; background:var(--accent); margin-left:.08em; animation:blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity:0; } }
+/* stardust: the letters light up one at a time in no set order, like stars coming out, starting a touch bluer and settling */
+h1.fx-stardust .l { opacity:0; animation:stardust 1.4s cubic-bezier(.22,1,.36,1) forwards; animation-delay:calc(var(--r) + 250ms); }
+@keyframes stardust { 0% { opacity:0; transform:translateY(.12em) scale(.9); color:var(--accent2); } 35% { opacity:1; } 100% { opacity:1; transform:none; color:var(--ink); } }
+/* gravity: the letters come out of the middle of the name, the middle ones first, and ease out to their places */
+h1.fx-gravity .l { opacity:0; animation:gravity 1.25s cubic-bezier(.16,1,.3,1) forwards; animation-delay:calc(var(--o) * 55ms + 200ms); }
+@keyframes gravity { 0% { opacity:0; transform:translateX(var(--pull)) scale(.55); } 30% { opacity:1; } 100% { opacity:1; transform:none; } }
 h1 .l.hop { animation:hop .55s cubic-bezier(.3,1.6,.5,1) !important; color:var(--accent); }
 h1.fx-flow .l.hop { color:var(--ink); }
 @keyframes hop { 0% { transform:none; } 40% { transform:translateY(-.22em) rotate(-8deg) scale(1.12); } 100% { transform:none; } }
 
-/* buttons */
+/* buttons. No will-change here: a solid, square button on a layer of its own makes Chrome skip the 3D canvas behind it, and a button-shaped hole can be left in the scene */
 .btns { display:flex; gap:.8rem; flex-wrap:wrap; }
-.btn { display:inline-flex; align-items:center; text-decoration:none; padding:.8em 1.5em; font-weight:600; font-size:.95em; border-radius:var(--btn-r); border:2px solid var(--ink); color:var(--ink); transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s, color .25s; will-change:transform; }
+.btn { display:inline-flex; align-items:center; text-decoration:none; padding:.8em 1.5em; font-weight:600; font-size:.95em; border-radius:var(--btn-r); border:2px solid var(--ink); color:var(--ink); transition:transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s, background .25s, color .25s; }
 .btn.solid { background:var(--ink); color:var(--bg); }
 .btn:hover { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 .b-brutal .btn { border-radius:0; box-shadow:5px 5px 0 var(--ink); } .b-brutal .btn:hover { box-shadow:1px 1px 0 var(--ink); translate:4px 4px; }
@@ -104,6 +126,7 @@ h1.fx-flow .l.hop { color:var(--ink); }
 /* marquee */
 .marquee { padding:1.4rem 0; overflow:hidden; white-space:nowrap; border-block:2px solid var(--ink); background:var(--accent); color:var(--on-accent); transform:rotate(var(--tilt,0deg)) scale(1.03); }
 .marquee div { display:inline-block; animation:slide var(--mq,24s) linear infinite; font:var(--dw) calc(clamp(1.4rem,4vw,2.8rem) * var(--scale))/1 var(--display); text-transform:var(--tt); letter-spacing:var(--ls); }
+.marquee.away div { animation-play-state:paused; }
 .marquee span::after { content:"✦"; margin:0 1.2em; color:var(--on-accent); opacity:.6; }
 .marquee:hover div { animation-play-state:paused; }
 @keyframes slide { to { transform:translateX(-50%); } }
@@ -188,10 +211,14 @@ footer a:hover { color:var(--accent); }
 .cur.ring { width:38px; height:38px; border-radius:50%; border:2px solid #fff; mix-blend-mode:difference; transition:width .2s, height .2s, background .2s; }
 .cur.ring.big { width:74px; height:74px; background:#fff; }
 .cur.emoji { font-size:28px; line-height:1; }
+.cur.comet, .cur.orbit { will-change:transform; }   /* layers of their own: moving them repaints nothing */
+.cur.comet { width:7px; height:7px; border-radius:50%; background:#fff; box-shadow:0 0 6px 1px var(--accent2), 0 0 16px 2px color-mix(in srgb,var(--accent2) 45%,transparent); }
+.cur.orbit { width:34px; height:34px; border-radius:50%; border:1px solid color-mix(in srgb,var(--ink) 45%,transparent); transition:width .3s cubic-bezier(.22,1,.36,1), height .3s cubic-bezier(.22,1,.36,1), border-color .3s; }
+.cur.orbit.big { width:58px; height:58px; border-color:var(--accent2); }
 .cur.blob { width:46px; height:46px; border-radius:50%; background:var(--accent); opacity:.35; filter:blur(6px); }
 .hide-cursor, .hide-cursor * { cursor:none !important; }
 .bit { position:fixed; z-index:98; pointer-events:none; left:0; top:0; }
-@media (prefers-reduced-motion:reduce) { [data-a] { opacity:1; transform:none; filter:none; -webkit-mask:none; mask:none; transition:none; } html { scroll-behavior:auto; } .marquee div, .bg-mesh i, h1 .l { animation:none !important; transform:none !important; opacity:1 !important; } }
+@media (prefers-reduced-motion:reduce) { [data-a] { opacity:1; transform:none; filter:none; -webkit-mask:none; mask:none; transition:none; } html { scroll-behavior:auto; } .marquee div, .bg-mesh i, .bg-nebula i, .bg-nebula s, h1 .l { animation:none !important; transform:none !important; opacity:1 !important; } }
 
 /* optional extras */
 /* playable name: the letters can be picked up and thrown (moved with translate and rotate, so the intro and the hop still work) */
