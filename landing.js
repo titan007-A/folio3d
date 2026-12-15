@@ -102,7 +102,7 @@ addEventListener("message", (e) => {
   if (rec) { rec.ready = true; rec.box.classList.add("on"); send(rec); }
 });
 
-// ---------- hero: one person, six looks ----------
+// ---------- hero: one person, eight looks ----------
 const names = Object.keys(VIBES);
 let current = Math.max(0, names.indexOf("Pop")), cycle = 0;   // a bright look first, to sit with the blue hero; then the others take turns
 const hero = live($("hero-frame"), () => withLook({ ...MAYA, theme: { playName: true } }, names[current]));

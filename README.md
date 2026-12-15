@@ -25,7 +25,7 @@ The builder is a row of steps beside a large live preview, which can be shown as
 
 **AI step.** Upload a resume (PDF or text), paste one, or describe yourself, and it fills in the portfolio. A PDF is read in the browser with pdf.js and only its text is used; or ask for a change ("make it bolder", "rewrite my about in two lines"). It runs on the visitor's own free Groq key, kept in their browser and sent only to Groq. It uses Groq's GPT-OSS 120B; Groq retires models every few months, so when one is gone the page moves to the next on its list, and then to one Groq says the key can use. Each request is a small loop: the model proposes an edit, the colours are checked for contrast, and if they fail the model is shown the problem and asked again. Its answer is treated as untrusted data and goes through the same checks as a share link. I have tested this loop against a stand-in for the model, not yet with a real key.
 
-"Surprise me" rolls a random combination. The six ready-made looks are a quicker starting point.
+"Surprise me" rolls a random combination. The eight ready-made looks are a quicker starting point.
 
 **Getting it out.** Besides the share link and the HTML download:
 
