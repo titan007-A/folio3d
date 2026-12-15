@@ -226,10 +226,17 @@ $("share").onclick = async () => {
   if (url.length > 6000) note("Link copied, but it is very long. Some chat apps cut long links; the HTML download is safer.", true);
 };
 // One self-contained file: styles and runtime are pasted in, only three.js and the fonts come from a CDN.
+// The file has no server of its own next to it, so it asks a second CDN when the first one cannot be
+// reached. With neither, THREE is null and site.js shows the page without its 3D scene.
+const THREE_IMPORT = 'import * as THREE from "three";';
+const THREE_FROM_CDN = `const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js")
+  .catch(() => import("https://unpkg.com/three@0.160.0/build/three.module.js"))
+  .catch(() => null);`;
 $("download").onclick = async () => {
   const data = read();
   if (!check(data)) return;
   const [css, js] = await Promise.all([fetch(new URL("site.css", ROOT)).then((r) => r.text()), fetch(new URL("site.js", ROOT)).then((r) => r.text())]);
+  if (!js.includes(THREE_IMPORT)) throw new Error("site.js no longer has the three.js import the download replaces");
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const json = JSON.stringify(data).replace(/</g, "\\u003c");   // so text like </script> cannot close the tag early
   const html = `<!doctype html>
@@ -242,14 +249,13 @@ $("download").onclick = async () => {
 <style>
 ${css}
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }<\/script>
 </head>
 <body>
 <div id="backdrop"></div>
 <canvas id="scene"></canvas>
 <div id="app"></div>
 <script type="module">
-${js.replace(/^export /gm, "")}
+${js.replace(THREE_IMPORT, THREE_FROM_CDN).replace(/^export /gm, "")}
 render(${json});
 <\/script>
 </body>

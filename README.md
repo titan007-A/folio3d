@@ -59,8 +59,9 @@ insights.js                           page-view counts (Vercel Web Analytics), l
 api/link.js                           saves a portfolio code, answers with its short id
 api/s.js                              /s/<id>: p.html with that code built in and the person's name in the link preview
 lib/portfolio.js                      what both functions accept as a portfolio code
-vercel.json                           sends /s/<id> to api/s.js
+vercel.json                           sends /s/<id> to api/s.js, lets browsers keep three.js for a year
 vendor/uqr.mjs                        QR code maker (uqr, MIT), copied in unchanged
+vendor/three-0.160.0/                 three.js r160 (MIT) and the .glb loader, copied in unchanged from the npm package, so the 3D does not depend on a CDN
 og.jpg, og-share.jpg                  the pictures shown when the builder or a share link is posted in a chat
 assets/                               the free 3D models page (assets.js, viewer.js), the models, their pictures, manifest and zip
 tools/models.mjs, make-models.cjs     the models as code, and the script that builds the files from it
@@ -68,7 +69,7 @@ tools/models.mjs, make-models.cjs     the models as code, and the script that bu
 
 The builder used to be at `/`. The landing page sends a link that carries a query or an unknown `#` on to `/build` with all of it; a plain `?ref=...` (the "Made with Folio3D" link uses `?ref=badge`) stays on the landing page. `/build?start=ai`, `?start=github` and `?look=Brutal` open the builder at that step or with that look.
 
-`site.js` is the only part a finished portfolio needs. The download pastes it and the CSS into one file; three.js and the fonts load from a CDN.
+`site.js` is the only part a finished portfolio needs. The download pastes it and the CSS into one file; three.js and the fonts load from a CDN (a second one is tried if the first cannot be reached; with neither, the page shows without the 3D scene).
 
 Text typed into the builder is only ever inserted as text, links are limited to `http`, `https` and `mailto`, and every theme value is checked against a list or a range before it is used. A share link is data someone else may have written, so it is treated that way.
 

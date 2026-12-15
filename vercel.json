@@ -1,4 +1,8 @@
 {
   "rewrites": [{ "source": "/s/:id", "destination": "/api/s?id=:id" }],
+  "headers": [{
+    "source": "/vendor/three-0.160.0/(.*)",
+    "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+  }],
   "functions": { "api/s.js": { "includeFiles": "{p.html,404.html}" } }
 }
