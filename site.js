@@ -373,7 +373,8 @@ void main() { vec2 q = (gl_PointCoord - .5) * 2., a = abs(q); float d = dot(q, q
 
 // The sky behind the space scenes: clouds of colour painted once, with a little noise so that dark tones show no steps.
 // Only over a dark page and in place of the plain or nebula backdrop: light adds up to white on a pale page, and a grid has to show through.
-const darkPage = (t) => srgb(t.bg).dot(new THREE.Vector3(.3, .59, .11)) < .3;
+// no THREE here: render() asks this even when three.js could not be loaded
+const darkPage = (t) => { const n = parseInt(t.bg.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255 < .3; };
 const ownSky = (t) => (t.scene === "galaxy" || t.scene === "black-hole") && (t.backdrop === "none" || t.backdrop === "nebula") && darkPage(t);
 function paintedSky(t, soft) {
   const W = soft ? 384 : innerWidth >= 820 ? 768 : 480, H = Math.max(64, Math.min(1024, Math.round(W * innerHeight / innerWidth))), data = new Uint8Array(W * H * 4);
