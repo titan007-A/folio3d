@@ -14,8 +14,8 @@ The builder is a row of steps beside a large live preview, which can be shown as
 |---|---|
 | Start | the ways in: type it in, hand over a resume (AI), import from GitHub, or play with the looks first |
 | Content | name, role, about, skills, a moving strip of words, numbers that count up, projects (or import them from GitHub), experience, education, achievements, links, and the order of the sections |
-| Look | a full portfolio or a short link-in-bio page, 12 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
-| 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars), shape, surface, amount, speed, position |
+| Look | a full portfolio or a short link-in-bio page, 14 colour sets or your own four colours, 28 heading fonts (or any Google Font by name), text font, size, spacing, hero layout, menu style, card and button styles, background pattern |
+| 3D | scene (floating shapes, one large object, blob, rings, particles that change form as you scroll, waves, stars, a galaxy, a black hole), shape, surface, amount, speed, position |
 | Motion | how the name animates, how sections arrive, card hover, 3D tilt, magnetic buttons, custom cursor, click effects |
 | Extras | two optional parts, both off unless switched on (below), and the "Made with Folio3D" link |
 | AI | resume or a description in, portfolio out; changes in plain words; a review |
